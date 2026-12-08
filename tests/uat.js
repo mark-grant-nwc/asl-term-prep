@@ -204,6 +204,24 @@ async function smallTargets(p){return p.evaluate(()=>[...document.querySelectorA
     check(T('approval flow: no overflow, no errors, no dialogs'),(await overflow(p8))<=0&&e8.length===0,e8.join('|'));
     await p8.screenshot({path:`/tmp/uat/shots/${label}-approve.png`,fullPage:false});
     await c8.close(); }
+  { const c9=await b.newContext({viewport:vp,colorScheme:scheme});const p9=await c9.newPage();const e9=[];const vreq=[];p9.on('pageerror',e=>e9.push(e.message));
+    await p9.route(/vimeo\.com|youtube/,r=>{vreq.push(r.request().url());r.fulfill({status:200,contentType:'text/html',body:'<html><body style="background:#000;color:#fff">video</body></html>'})});
+    await p9.goto(BASE);await p9.waitForTimeout(800);
+    let found=false;for(let i=0;i<60&&!found;i++){if((await p9.textContent('.term')).trim()==='mitochondria')found=true;else{await p9.click('#skip');await p9.waitForTimeout(40)}}
+    check(T('video: reached the mitochondria card'),found);
+    if(found){await p9.click('#show');await p9.waitForTimeout(300);
+      check(T('video: real-signer sign offered before the figure'),await p9.isVisible('#playSign')&&await p9.evaluate(()=>{const a=document.getElementById('rsv'),b=document.getElementById('signer');return !!a&&!!b&&(a.compareDocumentPosition(b)&Node.DOCUMENT_POSITION_FOLLOWING)>0}));
+      check(T('video: nothing loads from Vimeo before pressing play'),vreq.length===0,vreq.join(' '));
+      await p9.click('#playSign');await p9.waitForTimeout(400);
+      const src=await p9.getAttribute('#vbox iframe','src');
+      check(T('video: plays the ASLCore mitochondria sign (Vimeo 348600950, do-not-track)'),/player\.vimeo\.com\/video\/348600950\?.*dnt=1/.test(src||''),src);
+      check(T('video: iframe has an accessible title'),/mitochondria/.test(await p9.getAttribute('#vbox iframe','title')||''));
+      check(T('video: no horizontal overflow'),(await overflow(p9))<=0);
+      await p9.screenshot({path:`/tmp/uat/shots/${label}-video.png`,fullPage:true});}
+    let nf=false;for(let i=0;i<60&&!nf;i++){if((await p9.textContent('.term')).trim()==='pyruvate')nf=true;else{const b2=await p9.$('#skip');if(b2)await b2.click();else await p9.click('#again');await p9.waitForTimeout(40)}}
+    if(nf){await p9.click('#show');await p9.waitForTimeout(200);check(T('video: term with no sign shows no video box'),!(await p9.$('#rsv')))}
+    check(T('video: no JS errors'),e9.length===0,e9.join('|'));
+    await c9.close(); }
   { const c7=await b.newContext({viewport:vp,colorScheme:scheme});const p7=await c7.newPage();const e7=[];p7.on('pageerror',e=>e7.push(e.message));
     await p7.route('**/signs.json',r=>r.fulfill({status:404,body:'no'}));
     await p7.goto(BASE+'#terms');await p7.waitForTimeout(800);
