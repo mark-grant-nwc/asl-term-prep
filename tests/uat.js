@@ -173,7 +173,7 @@ async function smallTargets(p){return p.evaluate(()=>[...document.querySelectorA
     const st=await p6.evaluate(()=>Object.fromEntries(JSON.parse(localStorage.getItem('aslTermPrep.v1')).terms.map(t=>[t.term.toLowerCase(),[t.status,t.rec&&t.rec.src,t.video]])));
     check(T('new material: ASLCore signs recommended automatically'),['photosynthesis','chloroplast','chlorophyll','neuron','axon'].filter(k=>st[k]).every(k=>st[k][0]==='sign'&&st[k][1]==='c'&&/aslcore\.org/.test(st[k][2]))&&!!st['photosynthesis'],JSON.stringify(st));
     check(T('plural term matches singular entry (quarks)'),!!st['quarks']&&st['quarks'][1]==='c',JSON.stringify(st['quarks']));
-    check(T('everyday word matched to ASL-LEX with a caution'),!!st['tree']&&st['tree'][1]==='l'&&/vimeo/.test(st['tree'][2]),JSON.stringify(st['tree']));
+    check(T('everyday word matched to ASL-LEX with a caution'),!!st['tree']&&st['tree'][1]==='l'&&/youtube|vimeo/.test(st['tree'][2]),JSON.stringify(st['tree']));
     check(T('toast reports how many have a recommended sign'),/with a recommended sign/.test(await p6.textContent('#toast')),await p6.textContent('#toast'));
     check(T('new material: no JS errors'),e6.length===0,e6.join('|'));
     await c6.close(); }
@@ -205,21 +205,31 @@ async function smallTargets(p){return p.evaluate(()=>[...document.querySelectorA
     await p8.screenshot({path:`/tmp/uat/shots/${label}-approve.png`,fullPage:false});
     await c8.close(); }
   { const c9=await b.newContext({viewport:vp,colorScheme:scheme});const p9=await c9.newPage();const e9=[];const vreq=[];p9.on('pageerror',e=>e9.push(e.message));
-    await p9.route(/vimeo\.com|youtube/,r=>{vreq.push(r.request().url());r.fulfill({status:200,contentType:'text/html',body:'<html><body style="background:#000;color:#fff">video</body></html>'})});
+    await c9.route(/aslcore\.org/,r=>r.fulfill({status:200,contentType:'text/html',body:'<html><body>ASLCore</body></html>'}));await p9.route(/vimeo\.com|youtube/,r=>{vreq.push(r.request().url());r.fulfill({status:200,contentType:'text/html',body:'<html><body style="background:#000;color:#fff">video</body></html>'})});
     await p9.goto(BASE);await p9.waitForTimeout(800);
     let found=false;for(let i=0;i<60&&!found;i++){if((await p9.textContent('.term')).trim()==='mitochondria')found=true;else{await p9.click('#skip');await p9.waitForTimeout(40)}}
     check(T('video: reached the mitochondria card'),found);
     if(found){await p9.click('#show');await p9.waitForTimeout(300);
-      check(T('video: real-signer sign offered before the figure'),await p9.isVisible('#playSign')&&await p9.evaluate(()=>{const a=document.getElementById('rsv'),b=document.getElementById('signer');return !!a&&!!b&&(a.compareDocumentPosition(b)&Node.DOCUMENT_POSITION_FOLLOWING)>0}));
-      check(T('video: nothing loads from Vimeo before pressing play'),vreq.length===0,vreq.join(' '));
-      await p9.click('#playSign');await p9.waitForTimeout(400);
-      const src=await p9.getAttribute('#vbox iframe','src');
-      check(T('video: plays the ASLCore mitochondria sign (Vimeo 348600950, do-not-track)'),/player\.vimeo\.com\/video\/348600950\?.*dnt=1/.test(src||''),src);
-      check(T('video: iframe has an accessible title'),/mitochondria/.test(await p9.getAttribute('#vbox iframe','title')||''));
+      check(T('video: ASLCore sign offered before the figure'),await p9.isVisible('#openSign')&&await p9.evaluate(()=>{const a=document.querySelector('.rsv'),b=document.getElementById('signer');return !!a&&!!b&&(a.compareDocumentPosition(b)&Node.DOCUMENT_POSITION_FOLLOWING)>0}));
+      check(T('video: ASLCore is not embedded (their videos only play on aslcore.org)'),!(await p9.$('#vbox'))&&vreq.length===0);
+      const [pop]=await Promise.all([p9.waitForEvent('popup',{timeout:5000}).catch(()=>null),p9.click('#openSign')]);if(pop)await pop.waitForLoadState().catch(()=>{});
+      check(T('video: opens the ASLCore mitochondria page beside the tool'),!!pop&&/aslcore\.org\/biology\/entries\/\?id=mitochondria/.test(pop.url()),pop&&pop.url());
+      if(pop)await pop.close();
       check(T('video: no horizontal overflow'),(await overflow(p9))<=0);
       await p9.screenshot({path:`/tmp/uat/shots/${label}-video.png`,fullPage:true});}
     let nf=false;for(let i=0;i<60&&!nf;i++){if((await p9.textContent('.term')).trim()==='pyruvate')nf=true;else{const b2=await p9.$('#skip');if(b2)await b2.click();else await p9.click('#again');await p9.waitForTimeout(40)}}
     if(nf){await p9.click('#show');await p9.waitForTimeout(200);check(T('video: term with no sign shows no video box'),!(await p9.$('#rsv')))}
+    // everyday ASL-LEX sign embeds from YouTube after pressing play
+    await p9.evaluate(()=>{const d=JSON.parse(localStorage.getItem('aslTermPrep.v1'));d.terms.forEach(t=>t.box=5);d.terms.push({id:'tTree',term:'tree',mat:d.materials[0].id,ctx:'A tree.',status:'new',video:'',notes:'',def:'',box:1});localStorage.setItem('aslTermPrep.v1',JSON.stringify(d))});
+    await p9.goto(BASE);await p9.waitForTimeout(900);
+    check(T('video: everyday term card shown'),(await p9.textContent('.term')).trim()==='tree',await p9.textContent('.term'));
+    await p9.click('#show');await p9.waitForTimeout(300);
+    check(T('video: everyday sign not loaded before play'),vreq.length===0,vreq.join(' '));
+    await p9.click('#playSign');await p9.waitForTimeout(400);
+    const ysrc=await p9.getAttribute('#vbox iframe','src');
+    check(T('video: everyday sign plays inline from YouTube (no-cookie)'),/^https:\/\/www\.youtube-nocookie\.com\/embed\/[\w-]{11}\?/.test(ysrc||''),ysrc);
+    check(T('video: iframe has an accessible title'),/tree/.test(await p9.getAttribute('#vbox iframe','title')||''));
+    await p9.screenshot({path:`/tmp/uat/shots/${label}-video.png`,fullPage:true});
     check(T('video: no JS errors'),e9.length===0,e9.join('|'));
     await c9.close(); }
   { const c7=await b.newContext({viewport:vp,colorScheme:scheme});const p7=await c7.newPage();const e7=[];p7.on('pageerror',e=>e7.push(e.message));

@@ -96,7 +96,7 @@ textarea{min-height:220px;resize:vertical}
 .seg button.ghost[aria-pressed=true]{background:var(--co);color:var(--bg)}
 .spell span.gap{margin-left:18px}
 .rec{padding:10px 12px;border-left:4px solid var(--co);background:var(--co2);border-radius:8px}
-.rec .hint,.sug .hint{color:var(--mute)}
+.rec .hint,.sug .hint,.rsv .hint{color:var(--mute)}
 .rec.cls{border-left-color:var(--cor)}
 .sug{padding:10px 12px;border:1px dashed var(--line);border-radius:8px}
 .clsbox{display:grid;gap:8px}
@@ -260,7 +260,7 @@ function findSign(term){
   return lex?{src:'l',url:lex[3],name:lex[4].replace(/_/g,' '),subj:'',vid:lex[5]||''}:null}
 const SUBJ={biology:'Biology',physics:'Physics',computerscience:'Computer science',engineering:'Engineering',organicchemistry:'Organic chemistry',sustainability:'Sustainability',philosophy:'Philosophy',literature:'Literature',art:'Art',architecture:'Architecture'};
 function applyRec(t){
-  if(t.rec&&t.rec.src&&!t.rec.vid&&SIGNS){const r=findSign(t.term);if(r&&r.url===t.rec.url&&r.vid){t.rec.vid=r.vid;return true}return false}
+  if(t.rec&&t.rec.src&&(!t.rec.vid||(t.rec.src==='l'&&!/^[yv]:/.test(t.rec.vid)))&&SIGNS){const r=findSign(t.term);if(r&&r.src===t.rec.src&&r.name===t.rec.name&&r.vid){t.rec.vid=r.vid;t.rec.url=r.url;return true}return false}
   if(t.rec||!SIGNS)return false;const r=findSign(t.term);
   t.rec=r?{...r,at:new Date().toISOString().slice(0,10)}:{src:'',at:new Date().toISOString().slice(0,10)};
   if(t.status==='new'){
@@ -302,9 +302,15 @@ function vidOf(link){const m=String(link||'').match(/^https:\/\/(?:player\.)?vim
 function embedSrc(v){return v.kind==='vimeo'?`https://player.vimeo.com/video/${v.id}?title=0&byline=0&portrait=0&dnt=1&autoplay=1`:`https://www.youtube-nocookie.com/embed/${v.id}?rel=0&autoplay=1`}
 function realSign(t){
   if(t.classSign){const v=vidOf(t.classSign.link);return v?{v,label:'Class sign',link:t.classSign.link}:null}
-  const r=t.rec;if(!r||!r.src)return null;const v=r.vid?{kind:'vimeo',id:r.vid}:null;
-  return v?{v,label:r.src==='c'?'The sign, from ASLCore':'Everyday sign, from ASL-LEX',link:r.src==='c'?r.url:`https://vimeo.com/${r.vid}`}:null}
-function realSignHTML(t){const s=realSign(t);if(!s)return '';
+  // ASLCore only allows its videos to play on aslcore.org, so those open beside the page instead
+  const r=t.rec;if(!r||!r.src||r.src!=='l'||!r.vid)return null;
+  const v=/^y:/.test(r.vid)?{kind:'yt',id:r.vid.slice(2)}:{kind:'vimeo',id:r.vid.replace(/^v:/,'')};
+  return {v,label:'Everyday sign, from ASL-LEX',link:r.url}}
+function realSignHTML(t){const s=realSign(t);
+  if(!s){const r=t.rec;if(t.classSign||!r||r.src!=='c')return '';
+    return `<div class="rsv"><div class="small"><strong>The sign, from ASLCore</strong> (real signer)</div>
+      <div><button type="button" id="openSign" data-url="${esc(r.url)}">▶ Watch the sign on ASLCore</button></div>
+      <div class="small hint">ASLCore only lets its videos play on its own site, so it opens in a small window next to this one.</div></div>`}
   return `<div class="rsv" id="rsv"><div class="small"><strong>${esc(s.label)}</strong> (real signer)</div>
     <div class="vbox" id="vbox"><button type="button" id="playSign">▶ Play the sign video</button></div>
     <div class="small"><a href="${esc(s.link)}" target="_blank" rel="noopener">Open the video in a new tab</a></div></div>`}
@@ -499,7 +505,7 @@ function renderStudy(){stopAll();
 }
 function grade(ok){cancelAnimationFrame(SG.raf);SG.playing=false;cur.box=ok?Math.min(5,cur.box+1):1;save();pick();renderStudy()}
 $('card').addEventListener('change',e=>{if(e.target.id==='sgSpeed'){S.speed=+e.target.value;save()}});
-$('card').addEventListener('click',e=>{const id=e.target.id;if(id==='playSign'){const s=realSign(cur);const vb=$('vbox');if(s&&vb){vb.innerHTML=`<iframe src="${esc(embedSrc(s.v))}" title="${esc(s.label)}: ${esc(cur.term)}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen loading="lazy"></iframe>`}return}if(id==='sgPlay'){playSigner();return}if(id==='fig3d'||id==='fig2d'){const v=id==='fig3d'?'3d':'2d';if(FIG()!==v){S.figure=v;save();renderStudy();const sp=$('sgSpeed');if(sp)sp.value=String(S.speed||0.8);playSigner();const b=$(id);if(b)b.focus()}return}if(id==='show'){shown=true;renderStudy();const sp=$('sgSpeed');if(sp)sp.value=String(S.speed||0.8);playSigner();const sg=$('signer');if(sg)sg.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}else if(id==='skip'){pick();renderStudy()}else if(id==='got')grade(true);else if(id==='again')grade(false)});
+$('card').addEventListener('click',e=>{const id=e.target.id;if(id==='openSign'){const u=e.target.dataset.url;if(/^https:\/\/aslcore\.org\//.test(u)){const w=window.open(u,'aslcore','popup,width=560,height=720');if(!w)location.assign(u)}return}if(id==='playSign'){const s=realSign(cur);const vb=$('vbox');if(s&&vb){vb.innerHTML=`<iframe src="${esc(embedSrc(s.v))}" title="${esc(s.label)}: ${esc(cur.term)}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen loading="lazy"></iframe>`}return}if(id==='sgPlay'){playSigner();return}if(id==='fig3d'||id==='fig2d'){const v=id==='fig3d'?'3d':'2d';if(FIG()!==v){S.figure=v;save();renderStudy();const sp=$('sgSpeed');if(sp)sp.value=String(S.speed||0.8);playSigner();const b=$(id);if(b)b.focus()}return}if(id==='show'){shown=true;renderStudy();const sp=$('sgSpeed');if(sp)sp.value=String(S.speed||0.8);playSigner();const sg=$('signer');if(sg)sg.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}else if(id==='skip'){pick();renderStudy()}else if(id==='got')grade(true);else if(id==='again')grade(false)});
 $('deckSel').addEventListener('change',e=>{S.deck=e.target.value;save();cur=null;renderStudy()});
 
 function renderTerms(){const ab=$('apvBar');if(ab)ab.innerHTML=apvBarHTML();
