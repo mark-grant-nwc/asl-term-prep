@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Live class captions and signing · ASL Term Prep</title>
+<link rel="icon" href="data:,">
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+/* Same look as the study tool. LAYOUT laptop: signing figure left, captions right; phone: figure on top, captions below. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1424);--ink:light-dark(#121826,#eef1f8);--mute:light-dark(#5a6275,#a3abc0);--line:light-dark(#dfe3ec,#273049);--panel:light-dark(#f2f5fd,#151d33);--co:light-dark(#1f4fd1,#7d9cff);--co2:light-dark(#e3eaff,#1d2a52);--cor:light-dark(#e8452a,#ff7a5f);--cor2:light-dark(#ffe7e1,#3a1f1c);--card:light-dark(#ffffff,#1a2340);--hdr:light-dark(#1f4fd1,#1a3a9c);--ok:light-dark(#0b7a43,#5fd39a);
+  /* speaker colours: name tags use white text in light mode and dark text in dark mode */
+  --s0:light-dark(#1f4fd1,#8fb0ff);--s1:light-dark(#b3261e,#ff8c80);--s2:light-dark(#0b7a43,#6fdca5);--s3:light-dark(#7a3bc0,#c7a6ff);--s4:light-dark(#9a4d00,#ffb46b);--s5:light-dark(#00707a,#6fd6df);--s6:light-dark(#a3215f,#ff8fc4);--s7:light-dark(#4f5d00,#cfe070);--tagink:light-dark(#ffffff,#0e1424);
+  --cap:22px}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+a{color:var(--co)}
+h1,h2,h3{margin:0;line-height:1.1;letter-spacing:-.01em}
+.top{background:var(--hdr);color:#fff;padding:18px max(5vw,16px) 0}
+.top h1{font-size:clamp(28px,4vw,40px)}
+.top p{margin:4px 0 14px;opacity:.9}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav a{color:#fff;text-decoration:none;padding:10px 16px;border-radius:10px 10px 0 0;font-weight:700;min-height:44px;display:flex;align-items:center}
+nav a[aria-current=page]{background:var(--bg);color:var(--co)}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--cor);outline-offset:2px}
+main{padding:24px max(5vw,16px) 48px;max-width:1340px;margin:0 auto}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+.panel h2{font-size:22px;margin-bottom:6px}
+.small{font-size:14px;color:var(--mute)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+label{font-weight:700;font-size:14px;display:block;margin-bottom:4px}
+input,select{font:inherit;font-size:16px;width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--mute);background:var(--bg);color:var(--ink)}
+button,.btn{font:inherit;font-weight:700;min-height:44px;padding:8px 18px;border-radius:10px;border:2px solid var(--co);background:var(--co);color:#fff;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) button:not(.ghost),:root:not([data-theme=light]) .btn:not(.ghost){color:#0e1424}}
+button.ghost,.btn.ghost{background:transparent;color:var(--co)}
+button.warm{background:var(--cor);border-color:var(--cor)}
+button:disabled{opacity:.45;cursor:default}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.hidden{display:none!important}
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(16em,1fr));gap:14px;margin:16px 0}
+.choice{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:16px;display:grid;gap:8px;align-content:start}
+.choice h3{font-size:19px}
+.choice p{margin:0;color:var(--mute);font-size:15px}
+.choice button{justify-self:start;margin-top:4px}
+.spk-ed{display:grid;gap:8px;margin-top:8px}
+.spk-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:8px;align-items:center}
+.dot{width:22px;height:22px;border-radius:50%;display:inline-block;flex:none}
+.spk-row select{width:auto}
+.note{font-size:14px;color:var(--mute);margin:10px 0 0}
+.warnbox{border-left:4px solid var(--cor);background:var(--cor2);padding:10px 14px;border-radius:8px;margin:12px 0}
+/* live view */
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:14px}
+.status{display:inline-flex;align-items:center;gap:8px;font-weight:700}
+.status i{width:12px;height:12px;border-radius:50%;background:var(--mute)}
+.status.on i{background:var(--ok);animation:pulse 1.6s infinite}
+.status.warn i{background:var(--cor)}
+@keyframes pulse{50%{opacity:.35}}
+@media(prefers-reduced-motion:reduce){.status.on i{animation:none}}
+.live{display:grid;grid-template-columns:minmax(0,9fr) minmax(0,11fr);gap:22px;align-items:start}
+.figcol{display:grid;gap:10px;position:sticky;top:10px}
+.stage{position:relative;height:min(440px,58vh);background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.stage canvas{display:block;position:absolute;inset:0;width:100%;height:100%}
+.stage .ld{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--mute);font-weight:700;text-align:center;padding:12px}
+.ntag{position:absolute;left:10px;bottom:46px;padding:4px 12px;border-radius:999px;font-weight:700;font-size:17px;color:var(--tagink);background:var(--mute);max-width:70%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transition:background .2s}
+.ntag:empty{display:none}
+.wlabel{position:absolute;left:10px;bottom:8px;right:10px;font-weight:700;font-size:clamp(22px,3vw,30px);line-height:1.1;overflow-wrap:anywhere;text-shadow:0 0 6px var(--panel)}
+.letters{display:flex;flex-wrap:wrap;gap:5px;min-height:44px}
+.letters span{display:grid;place-items:center;width:34px;height:42px;border-radius:7px;background:var(--cor2);color:var(--cor);font-weight:700;font-size:20px}
+.letters span.on{background:var(--cor);color:#fff}
+.letters span.gap{margin-left:12px}
+.upnext{font-size:15px;color:var(--mute);min-height:1.5em}
+.upnext b{color:var(--ink)}
+.behind{font-size:14px;color:var(--cor);font-weight:700;min-height:1.4em}
+.tinfo{border-left:4px solid var(--co);background:var(--co2);padding:10px 12px;border-radius:8px;display:grid;gap:6px}
+.tinfo h3{font-size:20px}
+.capcol{display:grid;gap:10px}
+.who{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.who .lbl{font-weight:700;font-size:14px;color:var(--mute)}
+.chip{min-height:44px;border-radius:999px;padding:6px 14px 6px 8px;border:2px solid var(--line);background:var(--card);color:var(--ink);font-weight:700;display:inline-flex;gap:8px;align-items:center}
+.chip[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink) inset}
+.chip kbd{font:inherit;font-size:12px;color:var(--mute);border:1px solid var(--line);border-radius:4px;padding:0 4px}
+.logwrap{position:relative}
+.log{height:min(560px,62vh);overflow-y:auto;border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:var(--card);font-size:var(--cap);line-height:1.45;scroll-behavior:auto;overscroll-behavior:contain}
+.blk{margin:0 0 14px;padding-left:12px;border-left:5px solid var(--sc,var(--mute))}
+.blk .who2{display:flex;gap:8px;align-items:baseline;font-size:14px;color:var(--mute);margin-bottom:2px}
+.blk .nm{font-weight:700;color:var(--tagink);background:var(--sc,var(--mute));padding:1px 10px;border-radius:999px;font-size:15px}
+.blk.int .tx{color:var(--mute);font-style:italic}
+.kt{font:inherit;font-weight:700;min-height:0;padding:0 4px;border-radius:5px;border:0;background:var(--co2);color:var(--co);display:inline;cursor:pointer;line-height:inherit}
+.kt:hover{text-decoration:underline}
+.empty{padding:24px;text-align:center;color:var(--mute);font-size:17px}
+.jump{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);box-shadow:0 4px 14px rgba(0,0,0,.25)}
+details.set{border:1px solid var(--line);border-radius:14px;padding:12px 16px;background:var(--panel)}
+details.set summary{font-weight:700;cursor:pointer;min-height:32px}
+.setg{display:grid;grid-template-columns:repeat(auto-fit,minmax(14em,1fr));gap:14px;margin-top:10px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;flex-wrap:wrap}
+.seg button{border:0;border-radius:0;min-height:44px;padding:6px 12px;background:transparent;color:var(--ink);font-weight:700}
+.seg button[aria-pressed=true]{background:var(--co);color:var(--bg)}
+.room{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center}
+.qr{background:#fff;padding:8px;border-radius:10px;line-height:0}
+.qr svg{width:150px;height:150px}
+.code{font-size:32px;font-weight:700;letter-spacing:.12em}
+.guests{list-style:none;padding:0;margin:6px 0 0;display:flex;flex-wrap:wrap;gap:8px}
+.guests li{display:inline-flex;gap:6px;align-items:center;font-weight:700;font-size:15px}
+.guests li.off{opacity:.5}
+.mine{font-size:var(--cap);min-height:5em;border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--card)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9;max-width:90vw;text-align:center}
+.toast.on{opacity:1}
+@media(max-width:820px){
+  /* phone and tablet: figure, then who's talking, then captions filling the rest of the screen; term details and settings below */
+  .inlive .top{display:none}
+  .live{display:flex;flex-direction:column;align-items:stretch;gap:8px}
+  .figcol,.capcol{display:contents}
+  .stage{order:1;height:max(180px,32vh);height:max(180px,32dvh)}
+  .letters{order:2;height:68px;min-height:0;overflow:hidden;gap:4px;align-content:flex-start}
+  .letters span{width:26px;height:32px;font-size:16px}
+  .upnext{order:3;font-size:14px;min-height:1.5em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .behind{order:4;min-height:0;font-size:13px}
+  .who{order:5}
+  .logwrap{order:6}
+  #tinfo{order:7}
+  details.set{order:8}
+  .bar{margin-bottom:8px}
+  .room{grid-template-columns:auto minmax(0,1fr);gap:12px}
+  .qr svg{width:110px;height:110px}
+  .code{font-size:26px}
+}
+@media(max-width:420px){.who .lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.ntag{font-size:15px;bottom:40px}.wlabel{font-size:20px}.room{grid-template-columns:minmax(0,1fr)}.who{flex-wrap:nowrap;overflow-x:auto;padding:2px}.who .chip{flex:none}}
+@media(max-width:600px){main{padding:12px 12px 40px}.guest nav{display:none}.guest .top{padding-bottom:14px}.top{padding-top:12px}.top p{display:none}.spk-row{grid-template-columns:auto minmax(0,1fr) auto}.spk-row .rm{grid-column:1/-1;justify-self:end}}
+/* these buttons keep their own colours in dark mode */
+#log .kt{color:var(--co)}
+#who .chip{color:var(--ink)}
+#figMode button,#capSize button{color:var(--ink)}
+#figMode button[aria-pressed=true],#capSize button[aria-pressed=true]{color:var(--bg)}
+#jump{color:#fff}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) #jump{color:#0e1424}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>ASL Term Prep</h1>
+  <p>Live captions with speaker names, and a signing figure for your course terms.</p>
+  <nav aria-label="Sections">
+    <a href="./#study">Study</a>
+    <a href="./#terms">Terms</a>
+    <a href="./#add">Add class material</a>
+    <a href="live.html" aria-current="page">Live class</a>
+  </nav>
+</header>
+<main>
+  <!-- 1. Set up -->
+  <section id="setup">
+    <div class="panel">
+      <h2>Live class captions and signing</h2>
+      <p style="margin:0">Captions show who is speaking, in that person's colour. The signing figure fingerspells the course terms from your study list as they come up, so you can see them signed. Tap a highlighted term to see its sign.</p>
+      <div id="noSpeech" class="warnbox hidden"><strong>This browser can't turn speech into text.</strong> Use Chrome, Edge or Safari (on a computer, iPhone or Android). You can still try the demo, or join a room to watch.</div>
+      <div class="choices">
+        <div class="choice"><h3>Listen on this device</h3><p>Uses this device's microphone. Tap the person who is talking so captions get the right name.</p><button type="button" id="goLocal">Start captions</button></div>
+        <div class="choice"><h3>Speakers join with their phones</h3><p>Each speaker opens a link on their own phone, so every caption is labelled with the right name automatically, even when people talk at once.</p><button type="button" id="goRoom" class="ghost">Start a room</button></div>
+        <div class="choice"><h3>Try a demo</h3><p>Plays a short pretend biology class with three speakers. No microphone needed.</p><button type="button" id="goDemo" class="ghost">Play the demo</button></div>
+      </div>
+      <h3 style="font-size:18px">People in this class</h3>
+      <p class="small" style="margin:2px 0 0">The instructor's words are signed first when people talk at the same time.</p>
+      <div class="spk-ed" id="spkEd"></div>
+      <div class="row" style="margin-top:8px"><button type="button" class="ghost" id="addSpk">Add a person</button></div>
+      <p class="note" id="termNote"></p>
+      <p class="note">Privacy: Chrome and Edge send microphone audio to Google or Microsoft to turn it into text, and Safari may send it to Apple. Captions and settings are saved only on this device. In a room, captions go straight between the phones; a free public service (PeerJS) only introduces them to each other.</p>
+    </div>
+  </section>
+
+  <!-- 2. Live -->
+  <section id="liveView" class="hidden">
+    <div class="bar">
+      <div class="status" id="status" role="status"><i></i><span id="statusTx">Ready</span></div>
+      <div class="row">
+        <button type="button" id="pauseBtn" class="ghost">Pause</button>
+        <button type="button" id="endBtn" class="ghost">End</button>
+      </div>
+    </div>
+    <div class="panel hidden" id="roomBox" style="margin-bottom:14px">
+      <div class="room">
+        <div class="qr" id="qr" aria-hidden="true"></div>
+        <div>
+          <div class="small">Speakers scan the code or open this link on their phones:</div>
+          <div><a id="joinLink" href="#" target="_blank" rel="noopener" style="overflow-wrap:anywhere"></a></div>
+          <div class="small" style="margin-top:6px">Room code</div>
+          <div class="code" id="roomCode">······</div>
+          <div class="small" id="roomState">Connecting to the free connection service…</div>
+          <ul class="guests" id="guests" aria-label="Connected speakers"></ul>
+          <div class="row" style="margin-top:8px"><button type="button" class="ghost" id="hostMic">Also listen with this device's microphone</button><button type="button" class="ghost" id="hideRoom">Hide this box</button></div>
+        </div>
+      </div>
+    </div>
+    <div class="live">
+      <div class="figcol">
+        <div class="stage" id="stage"><div class="ld" id="figLd">Loading the signing figure…</div><div class="ntag" id="ntag"></div><div class="wlabel" id="wlabel" aria-live="off"></div></div>
+        <div class="letters" id="letters" aria-hidden="true"></div>
+        <div class="upnext" id="upnext"></div>
+        <div class="behind" id="behind" role="status"></div>
+        <div id="tinfo"></div>
+      </div>
+      <div class="capcol">
+        <div class="who" id="who"></div>
+        <div class="logwrap">
+          <div class="log" id="log" role="log" aria-label="Captions" tabindex="0"><div class="empty" id="logEmpty">Captions will appear here.</div></div>
+          <button type="button" class="jump hidden" id="jump">↓ Back to live</button>
+        </div>
+        <details class="set" id="settings">
+          <summary>Settings and transcript</summary>
+          <div class="setg">
+            <div><label id="fmL">The figure signs</label><div class="seg" role="group" aria-labelledby="fmL" id="figMode"><button type="button" data-v="terms">Course terms</button><button type="button" data-v="all">Every word</button><button type="button" data-v="off">Nothing</button></div>
+              <p class="small" style="margin:6px 0 0">"Every word" fingerspells everything. It cannot keep up with normal speech, so it skips ahead to stay current.</p></div>
+            <div><label for="speed">Signing speed</label><input type="range" id="speed" min="0.8" max="3" step="0.1"><div class="small" id="speedTx"></div></div>
+            <div><label id="csL">Caption size</label><div class="seg" role="group" aria-labelledby="csL" id="capSize"><button type="button" data-v="18">Small</button><button type="button" data-v="22">Medium</button><button type="button" data-v="28">Large</button><button type="button" data-v="36">Extra large</button></div></div>
+          </div>
+          <div class="row" style="margin-top:14px"><button type="button" class="ghost" id="dlBtn">Download transcript</button><button type="button" class="ghost" id="clrBtn">Clear captions</button></div>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Joining a room as a speaker -->
+  <section id="guestView" class="hidden">
+    <div class="panel" style="max-width:640px;margin:0 auto">
+      <h2>Join as a speaker</h2>
+      <p style="margin:0 0 12px">Your phone turns what you say into captions for a Deaf classmate's screen. Keep this page open while you talk.</p>
+      <div id="gSetup">
+        <label for="gName">Your name</label><input id="gName" maxlength="40" autocomplete="name" placeholder="For example: Dr. Rivera">
+        <label style="display:flex;gap:10px;align-items:center;font-size:16px;margin:12px 0"><input type="checkbox" id="gInstr" style="width:22px;height:22px"> I'm the instructor</label>
+        <div class="row"><button type="button" id="gStart">Join and start my microphone</button></div>
+        <div id="gNoSpeech" class="warnbox hidden">This browser can't turn speech into text. Please open the link in Chrome or Safari.</div>
+      </div>
+      <div id="gLive" class="hidden" style="display:grid;gap:12px">
+        <div class="status" id="gStatus" role="status"><i></i><span id="gStatusTx">Connecting…</span></div>
+        <div class="mine" id="gMine" aria-live="polite"></div>
+        <div class="row"><button type="button" class="ghost" id="gPause">Pause my microphone</button><button type="button" class="ghost" id="gLeave">Leave</button></div>
+        <p class="small" style="margin:0">Only your own captions are shown here. Mute yourself with Pause when you're not talking to the class.</p>
+      </div>
+    </div>
+  </section>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script type="module">
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const toast = m => { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 2600); };
+const uid = () => Math.random().toString(36).slice(2, 10);
+const QS = new URLSearchParams(location.search);
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const ANDROID = /Android/i.test(navigator.userAgent);
+const NCOL = 8;
+
+// ---------- saved settings and captions (this device only) ----------
+const SKEY = 'aslTermPrep.live.v1', LKEY = 'aslTermPrep.liveLog.v1';
+let SET = (() => { try { return JSON.parse(localStorage.getItem(SKEY)) || {}; } catch (e) { return {}; } })();
+SET = Object.assign({ speakers: [{ id: 'l0', name: 'Instructor', role: 'instructor', c: 0 }, { id: 'l1', name: 'Classmate', role: 'student', c: 1 }], fig: 'terms', speed: 1.6, cap: 22, gname: '', ginstr: false, gid: uid() }, SET);
+const saveSet = () => { try { localStorage.setItem(SKEY, JSON.stringify(SET)); } catch (e) { } };
+saveSet();
+let LOG = (() => { try { return JSON.parse(localStorage.getItem(LKEY)) || []; } catch (e) { return []; } })();
+let logTimer = 0;
+const saveLog = () => { clearTimeout(logTimer); logTimer = setTimeout(() => { try { localStorage.setItem(LKEY, JSON.stringify(LOG.slice(-3000))); } catch (e) { } }, 400); };
+
+// ---------- course terms from the study tool (same site, same device) ----------
+const DEMO_TERMS = ['cellular respiration', 'glycolysis', 'mitochondria', 'ATP', 'pyruvate', 'Krebs cycle', 'cytoplasm', 'fermentation', 'electron transport chain'];
+let TERMS = [], TRE = null;
+function loadTerms(extra = []) {
+  let st = null; try { st = JSON.parse(localStorage.getItem('aslTermPrep.v1')); } catch (e) { }
+  const list = (st && Array.isArray(st.terms) ? st.terms : []).filter(t => t && t.term).map(t => ({ term: t.term, rec: t.rec || null, cls: t.classSign || null, status: t.status || '' }));
+  const have = new Set(list.map(t => t.term.toLowerCase()));
+  extra.forEach(x => { if (!have.has(x.toLowerCase())) { have.add(x.toLowerCase()); list.push({ term: x, rec: null, cls: null, status: '', demo: true }); } });
+  TERMS = list;
+  const alts = list.map((t, i) => ({ i, p: t.term.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '[\\s-]+') })).sort((a, b) => b.p.length - a.p.length);
+  TRE = alts.length ? { re: new RegExp('\\b(' + alts.map(a => '(' + a.p + ')(?:s|es)?').join('|') + ')\\b', 'gi'), idx: alts.map(a => a.i) } : null;
+  return list.length;
+}
+function findTerms(text) {
+  if (!TRE) return [];
+  const out = []; TRE.re.lastIndex = 0; let m;
+  while ((m = TRE.re.exec(text))) { const g = m.slice(2).findIndex(x => x !== undefined); out.push({ i: TRE.idx[g], at: m.index, len: m[0].length }); }
+  return out;
+}
+function markTerms(text) {
+  const hits = findTerms(text); let h = '', p = 0;
+  hits.forEach(x => { h += esc(text.slice(p, x.at)) + `<button type="button" class="kt" data-t="${x.i}">${esc(text.slice(x.at, x.at + x.len))}</button>`; p = x.at + x.len; });
+  return h + esc(text.slice(p));
+}
+
+// ---------- speakers ----------
+const SP = new Map(); // id -> {id,name,role,c,remote,online}
+let curLocal = 'l0';
+function syncLocalSpeakers() {
+  [...SP.keys()].filter(k => k.startsWith('l')).forEach(k => SP.delete(k));
+  SET.speakers.forEach(s => SP.set(s.id, { ...s, remote: false, online: true }));
+  if (!SP.has(curLocal)) curLocal = SET.speakers[0]?.id || 'l0';
+}
+function freeColour() { const used = new Set([...SP.values()].map(s => s.c)); for (let i = 0; i < NCOL; i++) if (!used.has(i)) return i; return SP.size % NCOL; }
+const colVar = s => `var(--s${(s?.c ?? 0) % NCOL})`;
+const prio = s => (s && s.role === 'instructor') ? 0 : 1;
+function spOf(id) { return SP.get(id) || { id, name: 'Speaker', role: 'student', c: 7 }; }
+
+function renderSpkEd() {
+  $('spkEd').innerHTML = SET.speakers.map((s, i) => `<div class="spk-row" data-i="${i}">
+    <span class="dot" style="background:var(--s${s.c % NCOL})" aria-hidden="true"></span>
+    <div><label class="sr" for="sn${i}">Name of person ${i + 1}</label><input id="sn${i}" data-f="name" value="${esc(s.name)}" maxlength="40"></div>
+    <div><label class="sr" for="sr${i}">Role of ${esc(s.name)}</label><select id="sr${i}" data-f="role"><option value="instructor"${s.role === 'instructor' ? ' selected' : ''}>Instructor</option><option value="student"${s.role !== 'instructor' ? ' selected' : ''}>Student</option><option value="interp"${s.role === 'interp' ? ' selected' : ''}>Other</option></select></div>
+    <button type="button" class="ghost rm" data-rm="${i}" ${SET.speakers.length < 2 ? 'disabled' : ''}>Remove<span class="sr"> ${esc(s.name)}</span></button></div>`).join('');
+  $('addSpk').disabled = SET.speakers.length >= 8;
+}
+$('spkEd').addEventListener('input', e => { const r = e.target.closest('.spk-row'); if (!r) return; const s = SET.speakers[+r.dataset.i]; if (e.target.dataset.f === 'name') s.name = e.target.value.trim() || 'Speaker'; saveSet(); });
+$('spkEd').addEventListener('change', e => { const r = e.target.closest('.spk-row'); if (!r) return; const s = SET.speakers[+r.dataset.i]; if (e.target.dataset.f === 'role') { s.role = e.target.value; saveSet(); } });
+$('spkEd').addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (!b) return; SET.speakers.splice(+b.dataset.rm, 1); saveSet(); renderSpkEd(); });
+$('addSpk').addEventListener('click', () => {
+  const used = new Set(SET.speakers.map(s => s.c)); let c = 0; while (used.has(c) && c < NCOL) c++;
+  const n = SET.speakers.length; let id = 'l' + n; while (SET.speakers.some(s => s.id === id)) id = 'l' + uid().slice(0, 4);
+  SET.speakers.push({ id, name: 'Person ' + (n + 1), role: 'student', c: c % NCOL }); saveSet(); renderSpkEd();
+  const inp = $('sn' + n); if (inp) { inp.focus(); inp.select(); }
+});
+
+// ---------- speech recognition (the browser's built-in, free) ----------
+// Keeps listening until stopped: browsers end recognition after silence or about a minute, so it restarts itself.
+// Interim text that never gets a final result (seen on some phones) is committed after a pause.
+class Listener {
+  constructor({ onInterim, onFinal, onState, lang = 'en-US' }) { Object.assign(this, { onInterim, onFinal, onState, lang }); this.want = false; this.fails = 0; }
+  start() { if (!SR) { this.onState('unsupported'); return; } this.want = true; this.fails = 0; this._spawn(); }
+  stop() { this.want = false; clearTimeout(this.rt); clearTimeout(this.stall); this._commitPending(); try { this.rec && this.rec.abort(); } catch (e) { } this.rec = null; this.onState('stopped'); }
+  _spawn() {
+    clearTimeout(this.rt);
+    const r = new SR(); this.rec = r; this.done = {}; this.pending = [];
+    r.lang = this.lang; r.continuous = !ANDROID; r.interimResults = true; r.maxAlternatives = 1;
+    r.onstart = () => { this.onState('listening'); };
+    r.onresult = e => {
+      if (r !== this.rec) return;
+      this.fails = 0; const pend = [];
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const res = e.results[i], words = res[0].transcript.trim().split(/\s+/).filter(Boolean);
+        const k = this.done[i] || 0;
+        if (res.isFinal) { if (words.length > k) this.onFinal(words.slice(k).join(' ')); this.done[i] = Infinity; }
+        else if (words.length > k) pend.push({ i, words });
+      }
+      this.pending = pend;
+      this.onInterim(pend.map(p => p.words.slice(this.done[p.i] || 0).join(' ')).join(' '));
+      clearTimeout(this.stall); if (pend.length) this.stall = setTimeout(() => this._commitPending(), 2600);
+    };
+    r.onerror = e => {
+      if (r !== this.rec) return;
+      const er = e.error;
+      if (er === 'not-allowed' || er === 'service-not-allowed') { this.want = false; this.onState('denied'); }
+      else if (er === 'audio-capture') { this.want = false; this.onState('nomic'); }
+      else if (er === 'network') { this.fails++; this.onState('network'); }
+      else if (er !== 'no-speech' && er !== 'aborted') this.fails++;
+    };
+    r.onend = () => {
+      if (r !== this.rec) return;
+      this._commitPending();
+      if (!this.want) return;
+      const wait = this.fails ? Math.min(8000, 400 * 2 ** Math.min(this.fails, 5)) : 120;
+      this.rt = setTimeout(() => { if (this.want) this._spawn(); }, wait);
+    };
+    try { r.start(); } catch (e) { this.fails++; this.rt = setTimeout(() => { if (this.want) this._spawn(); }, 1000); }
+  }
+  _commitPending() {
+    clearTimeout(this.stall);
+    const txt = []; (this.pending || []).forEach(p => { const k = this.done[p.i] || 0; if (p.words.length > k) { txt.push(p.words.slice(k).join(' ')); this.done[p.i] = p.words.length; } });
+    this.pending = [];
+    if (txt.length) { this.onFinal(txt.join(' ')); this.onInterim(''); }
+  }
+}
+
+// ---------- captions ----------
+const INT = new Map(); // speaker id -> interim text
+let atBottom = true, unseen = 0;
+const logEl = $('log');
+function addFinal(sp, text, ts = Date.now()) {
+  text = text.replace(/\s+/g, ' ').trim(); if (!text) return;
+  const last = LOG[LOG.length - 1], join = last && last.sp === sp && ts - last.te < 12000;
+  if (!join || /[.!?]$/.test(last.text)) text = text[0].toUpperCase() + text.slice(1);
+  if (join) { last.text += ' ' + text; last.te = ts; }
+  else LOG.push({ id: uid(), sp, name: spOf(sp).name, c: spOf(sp).c, role: spOf(sp).role, ts, te: ts, text });
+  INT.delete(sp); saveLog(); renderLog(); feedFigure(sp, text);
+}
+function setInterim(sp, text) { if (text && text.trim()) INT.set(sp, text.trim()); else { INT.delete(sp); HEARD.delete(sp); } renderLog(); interimTerms(sp, text || ''); }
+const tfmt = ts => new Date(ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+function blkHTML(b, int) {
+  const s = SP.get(b.sp) || { name: b.name, c: b.c };
+  return `<div class="blk${int ? ' int' : ''}" style="--sc:var(--s${(s.c ?? 0) % NCOL})"><div class="who2"><span class="nm">${esc(s.name)}</span>${int ? '<span>speaking…</span>' : `<span>${tfmt(b.ts)}</span>`}</div><div class="tx">${int ? esc(b.text) : markTerms(b.text)}</div></div>`;
+}
+let rendered = 0, renderedLast = '';
+function renderLog() {
+  const fin = LOG.length; $('logEmpty').classList.toggle('hidden', !!fin || INT.size > 0);
+  // full re-render is cheap enough for a class session, but only redraw the tail when possible
+  let tail = logEl.querySelector('.tail');
+  if (!tail) { tail = document.createElement('div'); tail.className = 'tail'; logEl.appendChild(tail); }
+  if (rendered > fin) { logEl.querySelectorAll('.done').forEach(e => e.remove()); rendered = 0; }
+  const frag = document.createDocumentFragment();
+  // the last finished block may still grow, so it lives in .tail until a newer block starts
+  for (let i = rendered; i < fin - 1; i++) { const d = document.createElement('div'); d.className = 'done'; d.innerHTML = blkHTML(LOG[i]); frag.appendChild(d); }
+  if (fin - 1 > rendered) { logEl.insertBefore(frag, tail); rendered = fin - 1; }
+  const html = (fin ? blkHTML(LOG[fin - 1]) : '') + [...INT].map(([sp, text]) => blkHTML({ sp, text }, true)).join('');
+  if (html !== renderedLast) { tail.innerHTML = html; renderedLast = html; if (!atBottom) { unseen++; $('jump').classList.remove('hidden'); } }
+  if (atBottom) logEl.scrollTop = logEl.scrollHeight;
+}
+logEl.addEventListener('scroll', () => { atBottom = logEl.scrollHeight - logEl.scrollTop - logEl.clientHeight < 48; if (atBottom) { unseen = 0; $('jump').classList.add('hidden'); } }, { passive: true });
+$('jump').addEventListener('click', () => { atBottom = true; logEl.scrollTop = logEl.scrollHeight; $('jump').classList.add('hidden'); });
+logEl.addEventListener('click', e => { const b = e.target.closest('.kt'); if (!b) return; const t = TERMS[+b.dataset.t]; if (!t) return; showTermInfo(t); enqueue([{ w: t.term, sp: null, p: -1, term: +b.dataset.t, replay: true }], true); });
+
+// ---------- the signing figure ----------
+// One figure for everyone. Words wait in a queue; the instructor's words go first, and a classmate's
+// words move up after 8 seconds so nobody is skipped. Terms are never skipped; in "every word" mode,
+// ordinary words are dropped when the figure falls behind, so what it signs stays close to live.
+const SPELL = w => [...w.toUpperCase()].filter(c => c >= 'A' && c <= 'Z');
+let Q = [], seq = 0, FIG = { api: null, kind: '', busy: false, restT: 0, wd: 0 }, skipped = 0;
+const HEARD = new Map(); // speaker -> Map(term index -> times already queued from unfinished text)
+function enqueue(items, front) {
+  if (SET.fig === 'off' && !front) return;
+  items.forEach(it => { it.ts = Date.now(); it.n = seq++; if (front) Q.unshift(it); else Q.push(it); });
+  trimQueue(); renderUpNext(); pump();
+}
+function interimTerms(sp, text) {
+  // start signing a course term as soon as it is heard, before the sentence ends
+  if (SET.fig !== 'terms') return;
+  const seen = HEARD.get(sp) || new Map(); HEARD.set(sp, seen);
+  const cnt = new Map(), add = [];
+  findTerms(text).forEach(h => { cnt.set(h.i, (cnt.get(h.i) || 0) + 1); if (cnt.get(h.i) > (seen.get(h.i) || 0)) { seen.set(h.i, cnt.get(h.i)); add.push({ w: TERMS[h.i].term, sp, p: prio(spOf(sp)), term: h.i }); } });
+  if (add.length) enqueue(add);
+}
+function feedFigure(sp, text) {
+  const s = spOf(sp), p = prio(s), seen = HEARD.get(sp) || new Map(); HEARD.delete(sp);
+  if (SET.fig === 'terms') {
+    // terms already queued while the sentence was still coming in are not queued twice
+    const add = [];
+    findTerms(text).forEach(h => { const k = seen.get(h.i) || 0; if (k > 0) seen.set(h.i, k - 1); else add.push({ w: TERMS[h.i].term, sp, p, term: h.i }); });
+    if (add.length) enqueue(add);
+  } else if (SET.fig === 'all') {
+    const terms = findTerms(text); const items = []; let pos = 0;
+    terms.forEach(h => { text.slice(pos, h.at).split(/\s+/).forEach(w => { if (SPELL(w).length) items.push({ w: w.replace(/[^A-Za-z']/g, ''), sp, p }); }); items.push({ w: TERMS[h.i].term, sp, p, term: h.i }); pos = h.at + h.len; });
+    text.slice(pos).split(/\s+/).forEach(w => { if (SPELL(w).length) items.push({ w: w.replace(/[^A-Za-z']/g, ''), sp, p }); });
+    enqueue(items);
+  }
+}
+const secsFor = w => (SPELL(w).length * 0.54 + 0.2) / (SET.speed || 1.6);
+function trimQueue() {
+  const now = Date.now(), before = Q.length;
+  // course terms older than 45 seconds are no longer useful live
+  Q = Q.filter(it => it.replay || it.term === undefined || now - it.ts < 45000);
+  if (SET.fig === 'all') { let tot = Q.reduce((a, it) => a + secsFor(it.w), 0); while (tot > 7) { const j = Q.findIndex(it => it.term === undefined && !it.replay); if (j < 0) break; tot -= secsFor(Q[j].w); Q.splice(j, 1); } }
+  const d = before - Q.length; if (d > 0) { skipped += d; $('behind').textContent = `Skipped ${skipped} word${skipped > 1 ? 's' : ''} to keep up with the speakers.`; clearTimeout(trimQueue.h); trimQueue.h = setTimeout(() => { skipped = 0; $('behind').textContent = ''; }, 6000); }
+}
+function takeNext() {
+  if (!Q.length) return null; const now = Date.now();
+  let best = 0; const eff = it => (it.p < 0 ? -1 : (it.p === 0 || now - it.ts > 8000) ? 0 : 1);
+  for (let j = 1; j < Q.length; j++) { const a = Q[j], b = Q[best]; if (eff(a) < eff(b) || (eff(a) === eff(b) && a.n < b.n && a.p >= 0 && b.p >= 0)) best = j; }
+  return Q.splice(best, 1)[0];
+}
+function renderUpNext() {
+  const xs = Q.slice(0, 6);
+  $('upnext').innerHTML = xs.length ? 'Up next: ' + xs.map(it => `<b>${esc(it.w)}</b>`).join(', ') + (Q.length > 6 ? ` and ${Q.length - 6} more` : '') : '';
+}
+function setTag(sp) {
+  const t = $('ntag');
+  if (!sp) { t.textContent = ''; return; }
+  const s = spOf(sp); t.textContent = s.name + (s.role === 'instructor' ? ' (instructor)' : ''); t.style.background = colVar(s);
+}
+function showLetters(w) { const ls = []; let i = 0, gap = false; for (const c of w.toUpperCase()) { if (c >= 'A' && c <= 'Z') { ls.push(`<span data-i="${i}"${gap && i ? ' class="gap"' : ''}>${c}</span>`); i++; gap = false; } else gap = true; } $('letters').innerHTML = ls.join(''); }
+function onLetter(li) { document.querySelectorAll('#letters span').forEach(e => e.classList.toggle('on', +e.dataset.i === li)); }
+function pump() {
+  if (FIG.busy || !FIG.api || paused) return;
+  const it = takeNext(); renderUpNext();
+  if (!it) { clearTimeout(FIG.restT); FIG.restT = setTimeout(() => { if (!FIG.busy) { FIG.api.rest(); setTag(null); $('wlabel').textContent = ''; $('letters').innerHTML = ''; } }, 1500); return; }
+  clearTimeout(FIG.restT); if (!SPELL(it.w).length) { pump(); return; } FIG.busy = true;
+  setTag(it.sp); $('wlabel').textContent = it.w; showLetters(it.w);
+  if (it.term !== undefined && !it.replay) showTermInfo(TERMS[it.term]);
+  const done = () => { if (!FIG.busy) return; clearTimeout(FIG.wd); FIG.busy = false; onLetter(-1); pump(); };
+  // safety net: if the animation is interrupted (tab hidden, device busy), move on anyway
+  clearTimeout(FIG.wd); FIG.wd = setTimeout(done, secsFor(it.w) * 1000 * 2.5 + 1500);
+  FIG.api.spell(it.w, SET.speed, onLetter, done, { holdLast: true, fromCurrent: true });
+}
+function showTermInfo(t) {
+  if (!t) return;
+  let how = '';
+  if (t.cls) how = `<div><strong>Class sign:</strong> ${esc(t.cls.desc)}${/^https:\/\//.test(t.cls.link || '') ? ` <a href="${esc(t.cls.link)}" target="_blank" rel="noopener">Watch it</a>` : ''}</div>`;
+  else if (t.rec && t.rec.src) how = `<div><strong>Recommended sign:</strong> “${esc(t.rec.name)}” from ${t.rec.src === 'c' ? 'ASLCore' : 'ASL-LEX'}. <a href="${esc(t.rec.url)}" target="_blank" rel="noopener">Watch it<span class="sr"> (opens in a new tab)</span></a></div>`;
+  else if (t.demo) how = `<div class="small">Demo term. Add your own class material in the study tool to see signs here.</div>`;
+  else how = `<div><strong>Fingerspell</strong> for now. No dictionary sign found yet.</div>`;
+  $('tinfo').innerHTML = `<div class="tinfo"><h3>${esc(t.term)}</h3>${how}<div class="small">The figure fingerspells terms. Whole signs need sign motion data we don't have yet.</div></div>`;
+}
+
+// Sprite player: the same 3D character, pre-drawn, for devices where live 3D does not work.
+function spritePlayer(canvas) {
+  const cache = new Map(); const img = n => { if (!cache.has(n)) cache.set(n, new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error(n)); im.src = 'sprites/' + n + '.webp'; })); return cache.get(n); };
+  let curIm = null, raf = 0;
+  function draw(a, b, k) {
+    const r = canvas.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+    if (canvas.width !== Math.round(r.width * d) || canvas.height !== Math.round(r.height * d)) { canvas.width = Math.round(r.width * d); canvas.height = Math.round(r.height * d); }
+    const c = canvas.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, canvas.width, canvas.height);
+    const put = (im, al) => { if (!im) return; const B = [150, 390], Hh = [584, 376], g = 10, tw = B[1] + Hh[1] + g, sc = Math.min(canvas.width / tw, canvas.height / 480), x0 = (canvas.width - tw * sc) / 2, y0 = (canvas.height - 480 * sc) / 2; c.globalAlpha = al; c.drawImage(im, B[0], 0, B[1], 480, x0, y0, B[1] * sc, 480 * sc); c.drawImage(im, Hh[0], 0, Hh[1], 480, x0 + (B[1] + g) * sc, y0, Hh[1] * sc, 480 * sc); };
+    if (k < 1) put(a, 1); put(b, k); c.globalAlpha = 1;
+  }
+  function plan(w) {
+    const ls = SPELL(w), ks = [];
+    ls.forEach((c, i) => {
+      if (c === 'J') ks.push({ n: 'J', move: .22, hold: .08, li: i }, { n: 'J-J1', move: .18, hold: 0, li: i }, { n: 'J-J2', move: .18, hold: .25, li: i });
+      else if (c === 'Z') ['Z1', 'Z2', 'Z3', 'Z4'].forEach((v, j) => ks.push({ n: 'Z-' + v, move: j ? .16 : .22, hold: j === 3 ? .25 : .02, li: i }));
+      else ks.push({ n: (i > 0 && ls[i - 1] === c) ? c + '-R2' : c, move: .22, hold: .32, li: i });
+    });
+    return ks;
+  }
+  function run(steps, speed, onLetter, onDone) {
+    cancelAnimationFrame(raf);
+    Promise.all(steps.map(s => img(s.n))).then(ims => {
+      steps.forEach((s, j) => s.im = ims[j]);
+      let i = 0, t = 0, last = 0, prev = curIm, lastLi = -2;
+      const step = ts => {
+        t += last ? Math.min(.1, (ts - last) / 1000) * speed : 0; last = ts;
+        while (i < steps.length && t >= steps[i].move + steps[i].hold) { t -= steps[i].move + steps[i].hold; prev = steps[i].im; i++; }
+        if (i >= steps.length) { curIm = steps[steps.length - 1].im; draw(curIm, curIm, 1); onDone(); return; }
+        const s = steps[i]; let k = s.move ? Math.min(1, t / s.move) : 1; k = k * k * (3 - 2 * k);
+        draw(prev, s.im, k); const li = k > .5 ? s.li : (i ? steps[i - 1].li : -1); if (li !== lastLi && li !== undefined) { lastLi = li; onLetter(li); }
+        raf = requestAnimationFrame(step);
+      };
+      raf = requestAnimationFrame(step);
+    }).catch(() => onDone());
+  }
+  img('idle').then(im => { curIm = im; draw(im, im, 1); });
+  new ResizeObserver(() => curIm && draw(curIm, curIm, 1)).observe(canvas);
+  return {
+    spell(w, speed, onLetter = () => { }, onDone = () => { }) { const ks = plan(w); if (!ks.length) { onDone(); return; } run(ks, speed, onLetter, onDone); },
+    rest() { run([{ n: 'idle', move: .4, hold: 0, li: -1 }], 1, () => { }, () => { }); },
+    stop() { cancelAnimationFrame(raf); }
+  };
+}
+// Letters only, if no figure can be shown at all
+const lettersOnly = () => ({ spell(w, speed, onLetter, onDone) { const ls = SPELL(w); let i = 0; const tick = () => { if (i >= ls.length) { onDone(); return; } onLetter(i++); setTimeout(tick, 540 / speed); }; tick(); }, rest() { }, stop() { } });
+
+let figP = null;
+function initFigure() {
+  if (figP) return figP;
+  const stage = $('stage'), cv = document.createElement('canvas'); cv.id = 'figCv'; stage.prepend(cv);
+  const no3d = QS.has('no3d') || !(() => { const t = document.createElement('canvas'); return t.getContext('webgl2') || t.getContext('webgl'); })();
+  const use = (api, kind) => { FIG.api = api; FIG.kind = kind; window.__fig = FIG; $('figLd').remove(); pump(); return api; };
+  const sprites = () => { cv.remove(); const c2 = document.createElement('canvas'); c2.id = 'figImg'; stage.prepend(c2); return use(spritePlayer(c2), 'sprites'); };
+  figP = (no3d ? Promise.reject(new Error('no webgl')) : import('./avatar.js').then(m => m.createAvatar(cv, 'michelle.gltf.json')).then(a => {
+    // some devices "support" WebGL but draw nothing; check that the character actually appears
+    const t = document.createElement('canvas'); t.width = 48; t.height = 24; const x = t.getContext('2d'); x.drawImage(cv, 0, 0, 48, 24);
+    const px = x.getImageData(0, 0, 48, 24).data; let n = 0; for (let i = 3; i < px.length; i += 4) if (px[i] > 0) n++;
+    if (n < 20) { a.dispose(); throw new Error('blank'); }
+    return use(a, '3d');
+  })).catch(() => { try { return sprites(); } catch (e) { return use(lettersOnly(), 'letters'); } });
+  return figP;
+}
+
+// ---------- live session ----------
+let mode = '', paused = false, listener = null, demoTimers = [], wake = null;
+async function keepAwake() { try { if ('wakeLock' in navigator && document.visibilityState === 'visible') wake = await navigator.wakeLock.request('screen'); } catch (e) { } }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && mode && !paused) keepAwake(); });
+function setStatus(cls, txt) { const s = $('status'); s.className = 'status ' + cls; $('statusTx').textContent = txt; }
+const STATE_TX = {
+  listening: ['on', 'Listening'], stopped: ['', 'Microphone off'], unsupported: ['warn', "This browser can't turn speech into text. Try Chrome, Edge or Safari."],
+  denied: ['warn', 'Microphone blocked. Allow the microphone for this site in your browser settings, then press Resume.'],
+  nomic: ['warn', 'No microphone found. Plug one in or check your settings, then press Resume.'], network: ['warn', 'Speech service unreachable. Trying again…']
+};
+function micState(st) { if (paused && st === 'stopped') return; const [c, t] = STATE_TX[st] || ['', st]; setStatus(c, mode === 'room' && st === 'listening' ? 'Listening here and in the room' : t); if (st === 'denied' || st === 'nomic') { paused = true; $('pauseBtn').textContent = 'Resume'; } }
+function startLocalMic() {
+  if (!SR) { micState('unsupported'); return; }
+  if (!listener) listener = new Listener({ onInterim: t => setInterim(curLocal, t), onFinal: t => addFinal(curLocal, t), onState: micState });
+  listener.start();
+}
+function renderWho() {
+  const show = mode === 'local' || (mode === 'room' && listener && listener.want) || mode === 'demo';
+  const locals = [...SP.values()].filter(s => !s.remote);
+  $('who').innerHTML = show && mode !== 'demo' ? `<span class="lbl" id="whoL">Who's talking?</span>` + locals.map((s, i) => `<button type="button" class="chip" data-sp="${esc(s.id)}" aria-pressed="${s.id === curLocal}"><span class="dot" style="background:${colVar(s)}" aria-hidden="true"></span>${esc(s.name)}${i < 9 ? ` <kbd aria-hidden="true">${i + 1}</kbd>` : ''}</button>`).join('') : '';
+  fitLog();
+}
+function pickSpeaker(id) {
+  if (id === curLocal || !SP.has(id)) return;
+  // finish the previous speaker's unfinished words under their name before switching
+  if (listener && listener.want) listener._commitPending();
+  curLocal = id; renderWho();
+}
+$('who').addEventListener('click', e => { const b = e.target.closest('[data-sp]'); if (b) pickSpeaker(b.dataset.sp); });
+document.addEventListener('keydown', e => {
+  if (!mode || mode === 'demo' || e.altKey || e.ctrlKey || e.metaKey || /INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName || '')) return;
+  const n = +e.key; if (n >= 1 && n <= 9) { const s = [...SP.values()].filter(x => !x.remote)[n - 1]; if (s) { pickSpeaker(s.id); e.preventDefault(); } }
+});
+// phone: captions fill the rest of the screen below the figure
+function fitLog() {
+  if (innerWidth > 820 || !mode) { logEl.style.height = ''; return; }
+  const top = logEl.getBoundingClientRect().top + scrollY;
+  logEl.style.height = Math.max(240, innerHeight - top - 10) + 'px';
+}
+addEventListener('resize', () => { fitLog(); if (atBottom) logEl.scrollTop = logEl.scrollHeight; });
+function goLive(m) {
+  document.body.classList.add('inlive'); window.scrollTo(0, 0);
+  mode = m; paused = false; syncLocalSpeakers();
+  $('setup').classList.add('hidden'); $('liveView').classList.remove('hidden'); $('pauseBtn').textContent = 'Pause';
+  loadTerms(m === 'demo' ? DEMO_TERMS : []);
+  applySettings(); renderWho(); rendered = 0; renderedLast = ''; logEl.querySelectorAll('.done,.tail').forEach(e => e.remove()); atBottom = true; renderLog();
+  initFigure(); keepAwake(); fitLog();
+  history.replaceState(null, '', location.pathname + location.search + '#' + m);
+}
+function endLive() {
+  if (listener) listener.stop(); listener = null; demoTimers.forEach(clearTimeout); demoTimers = []; INT.clear();
+  if (ROOM.peer) { try { ROOM.peer.destroy(); } catch (e) { } ROOM.peer = null; }
+  [...SP.keys()].filter(k => !k.startsWith('l')).forEach(k => SP.delete(k));
+  Q = []; FIG.busy = false; if (FIG.api) FIG.api.rest(); setTag(null); $('wlabel').textContent = ''; $('letters').innerHTML = ''; renderUpNext();
+  try { wake && wake.release(); } catch (e) { } wake = null;
+  mode = ''; document.body.classList.remove('inlive'); $('liveView').classList.add('hidden'); $('roomBox').classList.add('hidden'); $('setup').classList.remove('hidden');
+  history.replaceState(null, '', location.pathname + location.search); renderSpkEd();
+}
+$('goLocal').addEventListener('click', () => { goLive('local'); startLocalMic(); });
+$('goDemo').addEventListener('click', () => { goLive('demo'); runDemo(); });
+$('goRoom').addEventListener('click', () => { goLive('room'); hostRoom(); });
+$('endBtn').addEventListener('click', endLive);
+$('pauseBtn').addEventListener('click', () => {
+  paused = !paused; $('pauseBtn').textContent = paused ? 'Resume' : 'Pause';
+  if (mode === 'demo') { setStatus(paused ? '' : 'on', paused ? 'Demo paused' : 'Demo playing'); DEMO.paused = paused; if (!paused) demoStep(); }
+  else if (paused) { if (listener) listener.stop(); setStatus('', mode === 'room' ? 'Paused. Speakers in the room are still shown.' : 'Paused'); }
+  else { if (mode === 'local' || (mode === 'room' && ROOM.hostMic)) startLocalMic(); else setStatus('on', 'Room open'); }
+  if (!paused) pump();
+});
+
+// ---------- settings ----------
+function applySettings() {
+  document.querySelectorAll('#figMode button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === SET.fig));
+  document.querySelectorAll('#capSize button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === SET.cap));
+  document.documentElement.style.setProperty('--cap', SET.cap + 'px');
+  $('speed').value = SET.speed; $('speedTx').textContent = `About ${Math.round(SET.speed * 1.85 * 10) / 10} letters a second`;
+}
+$('figMode').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; SET.fig = b.dataset.v; saveSet(); applySettings(); if (SET.fig === 'off') { Q = []; renderUpNext(); } });
+$('capSize').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; SET.cap = +b.dataset.v; saveSet(); applySettings(); if (atBottom) logEl.scrollTop = logEl.scrollHeight; });
+$('speed').addEventListener('input', e => { SET.speed = +e.target.value; saveSet(); applySettings(); });
+$('dlBtn').addEventListener('click', () => {
+  if (!LOG.length) { toast('No captions yet'); return; }
+  const txt = LOG.map(b => `[${new Date(b.ts).toLocaleString()}] ${b.name}: ${b.text}`).join('\n\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/plain' })); a.download = 'class-captions-' + new Date().toISOString().slice(0, 10) + '.txt'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+});
+let clrArmed = false;
+$('clrBtn').addEventListener('click', e => {
+  if (!clrArmed) { clrArmed = true; e.target.textContent = 'Press again to clear'; setTimeout(() => { clrArmed = false; e.target.textContent = 'Clear captions'; }, 4000); return; }
+  clrArmed = false; e.target.textContent = 'Clear captions'; LOG = []; saveLog(); rendered = 0; renderedLast = ''; logEl.querySelectorAll('.done,.tail').forEach(x => x.remove()); renderLog(); toast('Captions cleared');
+});
+
+// ---------- demo: a short pretend class ----------
+const DEMO_SPK = [{ id: 'd0', name: 'Dr. Rivera', role: 'instructor', c: 0 }, { id: 'd1', name: 'Sam', role: 'student', c: 1 }, { id: 'd2', name: 'Priya', role: 'student', c: 2 }];
+const DEMO_LINES = [
+  [0, 0, 'Good morning everyone. Today we are finishing cellular respiration.'],
+  [0, 600, 'Remember that glycolysis happens in the cytoplasm and makes a little ATP.'],
+  [1, 900, 'Sorry, does glycolysis need oxygen?'],
+  [0, 300, 'Great question Sam. No, glycolysis does not need oxygen.'],
+  [2, -2200, 'So that is why fermentation can happen without it?'],
+  [0, 700, 'Exactly Priya. Next, pyruvate moves into the mitochondria for the Krebs cycle.'],
+  [0, 500, 'Most of the ATP is made by the electron transport chain.']];
+const DEMO = { i: 0, paused: false };
+function runDemo() {
+  DEMO_SPK.forEach(s => SP.set(s.id, { ...s, remote: true, online: true }));
+  DEMO.i = 0; DEMO.paused = false; setStatus('on', 'Demo playing'); demoStep();
+}
+function demoStep() {
+  if (mode !== 'demo' || DEMO.paused) return;
+  if (DEMO.i >= DEMO_LINES.length) { setStatus('', 'Demo finished. Press End to go back.'); return; }
+  const [si, gap, text] = DEMO_LINES[DEMO.i++], sp = DEMO_SPK[si].id, words = text.split(' ');
+  // a negative gap means this person starts talking while the previous one is still speaking
+  const startIn = Math.max(0, gap), lineMs = words.length * 300;
+  let w = 0;
+  const say = () => { if (mode !== 'demo') return; if (DEMO.paused) { demoTimers.push(setTimeout(say, 300)); return; } w++; if (w < words.length) { setInterim(sp, words.slice(0, w).join(' ')); demoTimers.push(setTimeout(say, 300)); } else addFinal(sp, text); };
+  demoTimers.push(setTimeout(say, startIn));
+  const next = DEMO_LINES[DEMO.i];
+  const nextIn = next && next[1] < 0 ? startIn + lineMs + next[1] : startIn + lineMs + 150;
+  demoTimers.push(setTimeout(demoStep, Math.max(200, nextIn)));
+}
+
+// ---------- rooms: speakers join with their own phones (PeerJS, free, peer to peer) ----------
+const ROOM = { peer: null, code: '', conns: new Map(), seen: new Map(), hostMic: false };
+// phones send a ping every 5 seconds; a phone that goes quiet for 14 seconds is shown as reconnecting
+setInterval(() => { const now = Date.now(); for (const [c, t] of ROOM.seen) if (now - t > 14000) { try { c.close(); } catch (e) { } guestGone(c); } }, 2000);
+const CODECH = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const newCode = () => Array.from({ length: 6 }, () => CODECH[Math.floor(Math.random() * CODECH.length)]).join('');
+const peerId = c => 'asltermprep-' + c.toLowerCase();
+function peerOpts() { const s = QS.get('peer'); if (!s) return { debug: 0 }; const [host, port] = s.split(':'); return { host, port: +port || 9000, path: '/', secure: false, debug: 0 }; }
+function loadScript(src) { return new Promise((ok, no) => { if (document.querySelector(`script[src="${src}"]`)) return ok(); const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error(src)); document.head.appendChild(s); }); }
+const loadPeer = () => window.Peer ? Promise.resolve() : loadScript('lib/peerjs.min.js');
+function renderGuests() {
+  const g = [...SP.values()].filter(s => s.remote);
+  $('guests').innerHTML = g.length ? g.map(s => `<li class="${s.online ? '' : 'off'}"><span class="dot" style="background:${colVar(s)}" aria-hidden="true"></span>${esc(s.name)}${s.role === 'instructor' ? ' (instructor)' : ''}${s.online ? '' : ' (reconnecting)'}</li>`).join('') : '<li class="small" style="font-weight:400">No speakers have joined yet.</li>';
+}
+async function hostRoom(fresh = false, tries = 0) {
+  $('roomBox').classList.remove('hidden'); setStatus('', 'Opening the room…'); renderGuests();
+  try { await loadPeer(); } catch (e) { $('roomState').textContent = 'Could not load the room feature. Check the internet connection and try again.'; return; }
+  ROOM.code = SET.roomCode && !fresh ? SET.roomCode : newCode();
+  const p = new window.Peer(peerId(ROOM.code), peerOpts()); ROOM.peer = p;
+  p.on('open', () => {
+    SET.roomCode = ROOM.code; saveSet();
+    const url = new URL('live.html', location.href); url.search = QS.get('peer') ? '?peer=' + QS.get('peer') : ''; url.hash = 'join=' + ROOM.code;
+    $('roomCode').textContent = ROOM.code; $('joinLink').href = url.href; $('joinLink').textContent = url.href.replace(/^https?:\/\//, '');
+    $('roomState').textContent = 'Room open. Speakers who join appear below.';
+    if (!paused) setStatus('on', 'Room open');
+    loadScript('lib/qrcode.js').then(() => { const q = window.qrcode(0, 'M'); q.addData(url.href); q.make(); $('qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); }).catch(() => { $('qr').classList.add('hidden'); });
+  });
+  p.on('connection', c => {
+    c.on('data', m => onGuestMsg(c, m));
+    c.on('close', () => guestGone(c)); c.on('error', () => guestGone(c));
+  });
+  p.on('disconnected', () => { if (ROOM.peer === p && !p.destroyed) { $('roomState').textContent = 'Lost touch with the connection service. Reconnecting… (speakers already joined stay connected)'; setTimeout(() => { try { if (!p.destroyed) p.reconnect(); } catch (e) { } }, 2000); } });
+  p.on('error', er => {
+    if (ROOM.peer !== p) return;
+    if (er.type === 'unavailable-id' && tries < 4) { try { p.destroy(); } catch (e) { } hostRoom(true, tries + 1); return; }
+    if (['network', 'server-error', 'socket-error', 'socket-closed'].includes(er.type)) { $('roomState').textContent = "Can't reach the free connection service right now. Retrying in 5 seconds…"; setStatus('warn', 'Room not connected'); setTimeout(() => { if (ROOM.peer === p && mode === 'room') { try { p.destroy(); } catch (e) { } hostRoom(false, tries + 1); } }, 5000); }
+  });
+}
+function onGuestMsg(c, m) {
+  if (!m || typeof m !== 'object') return;
+  const clip = (s, n) => String(s || '').slice(0, n);
+  if (m.t === 'hi') {
+    const id = 'r:' + clip(m.gid, 20).replace(/[^\w-]/g, '');
+    let old = SP.get(id);
+    // the same person on a new phone or browser: reuse their offline entry so they keep their colour
+    if (!old) { const twin = [...SP.values()].find(x => x.remote && !x.online && x.name.toLowerCase() === clip(m.name, 40).trim().toLowerCase()); if (twin) { SP.delete(twin.id); old = twin; } }
+    const s = { id, name: clip(m.name, 40).trim() || 'Speaker', role: m.role === 'instructor' ? 'instructor' : 'student', c: old ? old.c : freeColour(), remote: true, online: true };
+    SP.set(id, s); ROOM.conns.set(c, id); ROOM.seen.set(c, Date.now()); c.send({ t: 'welcome', c: s.c, code: ROOM.code }); renderGuests();
+    if (!old) toast(s.name + ' joined');
+    return;
+  }
+  const id = ROOM.conns.get(c); if (!id) return;
+  ROOM.seen.set(c, Date.now());
+  if (m.t === 'int') setInterim(id, clip(m.text, 2000));
+  else if (m.t === 'fin') addFinal(id, clip(m.text, 4000));
+  else if (m.t === 'ping') { try { c.send({ t: 'pong' }); } catch (e) { } }
+}
+function guestGone(c) { const id = ROOM.conns.get(c); ROOM.conns.delete(c); ROOM.seen.delete(c); if (!id) return; INT.delete(id); renderLog(); if (![...ROOM.conns.values()].includes(id)) { const s = SP.get(id); if (s) s.online = false; renderGuests(); } }
+$('hostMic').addEventListener('click', () => {
+  ROOM.hostMic = !ROOM.hostMic; $('hostMic').textContent = ROOM.hostMic ? "Stop listening with this device's microphone" : "Also listen with this device's microphone";
+  if (ROOM.hostMic) { paused = false; $('pauseBtn').textContent = 'Pause'; startLocalMic(); } else if (listener) { listener.stop(); setStatus('on', 'Room open'); }
+  renderWho();
+});
+$('hideRoom').addEventListener('click', () => $('roomBox').classList.add('hidden'));
+
+// Speaker's phone
+const G = { peer: null, conn: null, code: '', listener: null, paused: false, mine: [], ping: 0, lastPong: 0 };
+function gStatus(cls, txt) { $('gStatus').className = 'status ' + cls; $('gStatusTx').textContent = txt; }
+function gSend(m) { try { if (G.conn && G.conn.open) { G.conn.send(m); return true; } } catch (e) { } return false; }
+const gQueue = [];
+function gFinal(text) { clearTimeout(G.it); G.it = 0; G.mine.push(text); G.mine = G.mine.slice(-6); renderMine(''); if (!gSend({ t: 'fin', text })) gQueue.push(text); }
+function renderMine(int) { $('gMine').innerHTML = G.mine.map(esc).join(' ') + (int ? ` <i style="color:var(--mute)">${esc(int)}</i>` : '') || '<span class="small">Start talking. Your words will appear here.</span>'; }
+function gConnect() {
+  const p = G.peer; if (!p || p.destroyed) return;
+  const c = p.connect(peerId(G.code), { reliable: true }); G.conn = c;
+  const fail = () => { if (G.conn !== c) return; G.conn = null; gStatus('warn', "Can't reach the Deaf student's screen. Retrying…"); clearTimeout(G.rt); G.rt = setTimeout(gConnect, 3000); };
+  const to = setTimeout(() => { if (!c.open) { try { c.close(); } catch (e) { } fail(); } }, 12000);
+  c.on('open', () => { clearTimeout(to); c.send({ t: 'hi', gid: SET.gid, name: SET.gname, role: SET.ginstr ? 'instructor' : 'student' }); while (gQueue.length) c.send({ t: 'fin', text: gQueue.shift() }); G.lastPong = Date.now(); });
+  c.on('data', m => { if (m && m.t === 'welcome') { gStatus(G.paused ? '' : 'on', G.paused ? 'Connected. Microphone paused.' : 'Connected. Listening.'); } if (m && m.t === 'pong') G.lastPong = Date.now(); });
+  c.on('close', fail); c.on('error', fail);
+}
+async function guestJoin() {
+  SET.gname = $('gName').value.trim(); SET.ginstr = $('gInstr').checked; saveSet();
+  if (!SET.gname) { $('gName').focus(); toast('Please type your name'); return; }
+  $('gSetup').classList.add('hidden'); $('gLive').classList.remove('hidden'); renderMine(''); gStatus('', 'Connecting…'); keepAwake();
+  try { await loadPeer(); } catch (e) { gStatus('warn', 'Could not load. Check the internet connection and reload.'); return; }
+  const p = new window.Peer(peerOpts()); G.peer = p;
+  p.on('open', gConnect);
+  p.on('disconnected', () => setTimeout(() => { try { if (!p.destroyed) p.reconnect(); } catch (e) { } }, 2000));
+  p.on('error', er => { if (er.type === 'peer-unavailable') { gStatus('warn', 'Room ' + G.code + " isn't open. Check the code with the Deaf student. Retrying…"); clearTimeout(G.rt); G.rt = setTimeout(gConnect, 4000); } else if (['network', 'server-error', 'socket-error'].includes(er.type)) gStatus('warn', "Can't reach the free connection service. Retrying…"); });
+  G.ping = setInterval(() => { if (G.conn && G.conn.open) { gSend({ t: 'ping' }); if (Date.now() - G.lastPong > 15000) { try { G.conn.close(); } catch (e) { } } } }, 5000);
+  G.listener = new Listener({
+    onInterim: t => { renderMine(t); G.pend = t; if (!G.it) G.it = setTimeout(() => { G.it = 0; gSend({ t: 'int', text: G.pend }); }, 200); },
+    onFinal: gFinal,
+    onState: st => { if (st === 'listening' && G.conn && G.conn.open) gStatus('on', 'Connected. Listening.'); else if (STATE_TX[st] && st !== 'listening' && st !== 'stopped') gStatus('warn', STATE_TX[st][1]); }
+  });
+  G.listener.start();
+}
+$('gStart').addEventListener('click', guestJoin);
+$('gPause').addEventListener('click', () => {
+  G.paused = !G.paused; $('gPause').textContent = G.paused ? 'Resume my microphone' : 'Pause my microphone';
+  if (G.paused) { G.listener.stop(); gSend({ t: 'int', text: '' }); gStatus('', 'Microphone paused'); } else { G.listener.start(); }
+});
+$('gLeave').addEventListener('click', () => { if (G.listener) G.listener.stop(); clearInterval(G.ping); try { G.peer && G.peer.destroy(); } catch (e) { } location.hash = ''; location.reload(); });
+
+// ---------- start ----------
+window.__live = { takeNext, addFinal, setInterim, get Q() { return Q; }, get FIG() { return FIG; }, get LOG() { return LOG; }, SP, enqueue, pickSpeaker, loadTerms, get TERMS() { return TERMS; } };
+const n = loadTerms();
+$('termNote').innerHTML = n ? `${n} course term${n > 1 ? 's' : ''} from your study list will be highlighted and signed.` : `You have no course terms yet. <a href="./#add">Add class material</a> so its terms are highlighted and signed during class.`;
+if (!SR) { $('noSpeech').classList.remove('hidden'); $('goLocal').disabled = true; }
+syncLocalSpeakers(); renderSpkEd(); applySettings();
+const jm = location.hash.match(/^#join=([A-Za-z0-9]{6})$/);
+if (jm) {
+  G.code = jm[1].toUpperCase();
+  $('setup').classList.add('hidden'); $('guestView').classList.remove('hidden'); document.body.classList.add('guest');
+  document.querySelector('.top p').textContent = 'Joining room ' + G.code + ' as a speaker.';
+  $('gName').value = SET.gname; $('gInstr').checked = !!SET.ginstr;
+  if (!SR) { $('gNoSpeech').classList.remove('hidden'); $('gStart').disabled = true; }
+} else if (location.hash === '#demo') { goLive('demo'); runDemo(); }
+</script>
+</body>
+</html>

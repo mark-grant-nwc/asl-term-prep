@@ -226,7 +226,9 @@ export async function createAvatar(canvas, url = 'michelle.gltf.json') {
     cancelAnimationFrame(raf);
     const { ls, ks } = plan(word); if (!ks.length) return;
     // holdLast: finish on the last letter instead of lowering the hand, so the close-up matches the label
-    const seq = [{ pose: idle, move: 0, hold: 0.15, li: -1 }, ...ks, opts.holdLast ? { pose: ks[ks.length - 1].pose, move: 0, hold: 0.01, li: ks[ks.length - 1].li } : { pose: idle, move: 0.4, hold: 0, li: ks[ks.length - 1].li }];
+    // fromCurrent: start from wherever the hands are now (live captions sign word after word without dropping the hand)
+    const start = opts.fromCurrent ? new Map(all.map(b => [b, b.quaternion.clone()])) : idle;
+    const seq = [{ pose: start, move: 0, hold: opts.fromCurrent ? 0 : 0.15, li: -1 }, ...ks, opts.holdLast ? { pose: ks[ks.length - 1].pose, move: 0, hold: 0.01, li: ks[ks.length - 1].li } : { pose: idle, move: 0.4, hold: 0, li: ks[ks.length - 1].li }];
     let t = 0, i = 1, last = 0, lastLi = -2;
     state = { playing: true, ls, i: 0, n: seq.length, done: false };
     const step = ts => {
@@ -245,7 +247,14 @@ export async function createAvatar(canvas, url = 'michelle.gltf.json') {
   function pose(ch, variant = 0) { const p = ch === 'idle' ? idle : keyFor(ch, variant); apply(p, p, 0); render(); }
   function show(ch) { if (LETTERS[ch]) { apply(keyFor(ch), keyFor(ch), 0); render(); } }
   function stop() { cancelAnimationFrame(raf); if (state) state.playing = false; }
+  // lower the hand smoothly back to the resting pose
+  function relax(dur = 0.4) {
+    cancelAnimationFrame(raf); if (state) state.playing = false;
+    const from = new Map(all.map(b => [b, b.quaternion.clone()])); let t = 0, last = 0;
+    const step = ts => { t += last ? Math.min(0.1, (ts - last) / 1000) : 0; last = ts; let k = Math.min(1, t / dur); k = k * k * (3 - 2 * k); apply(from, idle, k); render(); if (k < 1) raf = requestAnimationFrame(step); };
+    raf = requestAnimationFrame(step);
+  }
   const ro = new ResizeObserver(() => render()); ro.observe(canvas);
   function debug(){const fr=frame(),h=wpos(H);const t=n=>{const v=wpos(B['RightHand'+n]).sub(h);return [v.dot(fr.f),v.dot(fr.s),v.dot(fr.n)].map(x=>+x.toFixed(3))};return {f:fr.f.toArray().map(x=>+x.toFixed(2)),n:fr.n.toArray().map(x=>+x.toFixed(2)),s:fr.s.toArray().map(x=>+x.toFixed(2)),index4:t('Index4'),index3:t('Index3'),index2:t('Index2'),mid4:t('Middle4'),index1:t('Index1'),thumb4:t('Thumb4'),pinky1:t('Pinky1')}}
-  return { spell, show, pose, stop, render, debug, get state() { return state; }, dispose() { stop(); ro.disconnect(); renderer.dispose(); } };
+  return { spell, show, pose, stop, rest: relax, render, debug, get state() { return state; }, dispose() { stop(); ro.disconnect(); renderer.dispose(); } };
 }
