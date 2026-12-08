@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ASL Term Prep</title>
+<link rel="icon" href="data:,">
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+<meta name="claude:search" content="A study tool for Deaf and hard-of-hearing students to prepare course vocabulary before class. Paste a syllabus, slides or notes and it pulls out key terms; for each term record whether it has an ASL sign, is fingerspelled or has a class-agreed sign, with video links and notes. A flashcard mode drills the terms due before the next class, with an animated figure that fingerspells each term and a close-up of the hand. Like a vocabulary flashcard app or glossary builder.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday study tool, calm and clear, readable first
+   IDEA a stack of index cards a student preps the night before class
+   PICTURE the current study card, large, with the term and how it is signed
+   COLOUR white ground, cobalt dominant, pale cobalt support, coral accent for fingerspelling
+   TYPE Atkinson Hyperlegible bold display + regular text
+   LAYOUT laptop: card left 3/5, next-class list right 2/5; phone: title, card, list */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1424);--ink:light-dark(#121826,#eef1f8);--mute:light-dark(#5a6275,#a3abc0);--line:light-dark(#dfe3ec,#273049);--panel:light-dark(#f2f5fd,#151d33);--co:light-dark(#1f4fd1,#7d9cff);--co2:light-dark(#e3eaff,#1d2a52);--cor:light-dark(#e8452a,#ff7a5f);--cor2:light-dark(#ffe7e1,#3a1f1c);--vi:light-dark(#6a3fc7,#b49bff);--vi2:light-dark(#efe8ff,#2a2148);--card:light-dark(#ffffff,#1a2340);--hdr:light-dark(#1f4fd1,#1a3a9c)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+a{color:var(--co)}
+h1,h2,h3{margin:0;line-height:1.1;letter-spacing:-.01em}
+.top{background:var(--hdr);color:#fff;padding:18px max(5vw,16px) 0}
+.top h1{font-size:clamp(28px,4vw,40px)}
+.top p{margin:4px 0 14px;opacity:.9}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav a{color:#fff;text-decoration:none;padding:10px 16px;border-radius:10px 10px 0 0;font-weight:700;min-height:44px;display:flex;align-items:center}
+nav a[aria-current=page]{background:var(--bg);color:var(--co)}
+nav a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--cor);outline-offset:2px}
+main{padding:24px max(5vw,16px) 48px;max-width:1240px;margin:0 auto}
+.view{display:none}.view.on{display:block}
+.grid{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:28px;align-items:start}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
+.deck{position:relative;padding:10px 10px 0 0}
+.deck::before,.deck::after{content:"";position:absolute;inset:0 0 10px 10px;border:1px solid var(--line);border-radius:18px;background:var(--panel)}
+.deck::after{inset:5px 5px 5px 5px}
+.card{position:relative;z-index:1;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(20px,3vw,36px);min-height:380px;display:flex;flex-direction:column;gap:14px;box-shadow:0 2px 0 var(--line)}
+.card .meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--mute);font-size:14px}
+.term{font-size:clamp(34px,6vw,56px);font-weight:700;line-height:1.05;overflow-wrap:anywhere}
+.ctx{color:var(--mute);font-size:17px;max-width:60ch}
+mark{background:var(--co2);color:var(--ink);padding:0 2px;border-radius:3px}
+.reveal{border-top:2px dashed var(--line);padding-top:14px;display:grid;gap:10px}
+.spell{display:flex;flex-wrap:wrap;gap:6px}
+.spell span{display:grid;place-items:center;width:42px;height:50px;border-radius:8px;background:var(--cor2);color:var(--cor);font-weight:700;font-size:24px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:14px;font-weight:700;white-space:nowrap}
+.s-sign{background:var(--co2);color:var(--co)}.s-spell{background:var(--cor2);color:var(--cor)}.s-class{background:var(--vi2);color:var(--vi)}.s-new{background:var(--panel);color:var(--mute);border:1px solid var(--line)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.push{margin-top:auto}
+button,.btn{font:inherit;font-weight:700;min-height:44px;padding:8px 18px;border-radius:10px;border:2px solid var(--co);background:var(--co);color:#fff;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) button:not(.ghost),:root:not([data-theme=light]) .btn:not(.ghost){color:#0e1424}}
+:root[data-theme=dark] button:not(.ghost),:root[data-theme=dark] .btn:not(.ghost){color:#0e1424}
+button.ghost,.btn.ghost{background:transparent;color:var(--co)}
+button.warm{background:var(--cor);border-color:var(--cor)}
+button:disabled{opacity:.45;cursor:default}
+.side{display:grid;gap:16px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+.panel h2{font-size:20px;margin-bottom:6px}
+.big{font-size:40px;font-weight:700;line-height:1;color:var(--co)}
+.bar{height:12px;border-radius:6px;background:var(--line);overflow:hidden;margin:10px 0 4px}
+.bar i{display:block;height:100%;background:var(--co)}
+ul.list{list-style:none;margin:0;padding:0}
+ul.list li{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+label{font-weight:700;font-size:14px;display:block;margin-bottom:4px}
+input,select,textarea{font:inherit;font-size:16px;width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--mute);background:var(--bg);color:var(--ink)}
+textarea{min-height:220px;resize:vertical}
+.form{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:14px}
+@media(max-width:600px){.form{grid-template-columns:minmax(0,1fr)}}
+.cands{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.cands label{display:flex;align-items:center;gap:8px;font-weight:400;font-size:16px;border:1px solid var(--line);border-radius:999px;padding:6px 14px;cursor:pointer;min-height:44px;margin:0}
+.cands input{width:20px;height:20px}
+.terms{display:grid;gap:12px}
+.t{border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:10px}
+.t h3{font-size:22px;overflow-wrap:anywhere}
+.t .f{display:grid;grid-template-columns:repeat(auto-fit,minmax(14em,1fr));gap:10px}
+.small{font-size:14px;color:var(--mute)}
+.look a{color:var(--co);font-weight:700;margin-right:14px;white-space:nowrap}
+.note{font-size:14px;color:var(--mute);margin-top:10px}
+.filters{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:14px}
+@media(max-width:600px){.filters{grid-template-columns:minmax(0,1fr)}}
+.empty{padding:30px;text-align:center;color:var(--mute);border:2px dashed var(--line);border-radius:14px}
+.signer{display:grid;gap:10px}
+.stage{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:10px}
+.stage canvas{display:block;width:100%;height:250px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+@media(max-width:600px){.stage canvas{height:190px}}
+.stage3d{position:relative;height:300px;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.stage3d canvas{display:block;width:100%;height:100%;position:absolute;inset:0}
+.stage3d .ld{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--mute);font-weight:700;text-align:center;padding:12px}
+.stage3d .tag{position:absolute;right:10px;bottom:8px;font-weight:700;font-size:22px;color:var(--ink)}
+@media(max-width:600px){.stage3d{height:250px}}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button.ghost{border:0;border-radius:0;min-height:44px;padding:6px 12px;background:transparent;color:var(--ink);font-weight:700}
+.seg button.ghost[aria-pressed=true]{background:var(--co);color:var(--bg)}
+.spell span.gap{margin-left:18px}
+.rec{padding:10px 12px;border-left:4px solid var(--co);background:var(--co2);border-radius:8px}
+.rec .hint,.sug .hint{color:var(--mute)}
+.rec.cls{border-left-color:var(--cor)}
+.sug{padding:10px 12px;border:1px dashed var(--line);border-radius:8px}
+.clsbox{display:grid;gap:8px}
+.apv{margin-bottom:14px}
+.apv form{margin:0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.spell span.on{background:var(--cor);color:#fff}
+.sgctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.sgctl select{width:auto}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>ASL Term Prep</h1>
+  <p>Learn a course's new vocabulary in ASL before it comes up in class.</p>
+  <nav aria-label="Sections">
+    <a href="#study" data-v="study">Study</a>
+    <a href="#terms" data-v="terms">Terms</a>
+    <a href="#add" data-v="add">Add class material</a>
+  </nav>
+</header>
+<main>
+  <section id="v-study" class="view">
+    <div class="grid">
+      <div>
+        <div class="row" style="margin-bottom:14px">
+          <label for="deckSel" style="margin:0">Study terms from</label>
+          <select id="deckSel" style="width:auto;flex:1"></select>
+        </div>
+        <div class="deck"><div class="card" id="card"></div></div>
+      </div>
+      <aside class="side" id="side"></aside>
+    </div>
+  </section>
+
+  <section id="v-terms" class="view">
+    <div class="filters">
+      <div><label for="q">Search</label><input id="q" type="search" placeholder="Find a term"></div>
+      <div><label for="fMat">Class</label><select id="fMat"></select></div>
+      <div><label for="fSt">Sign status</label><select id="fSt"></select></div>
+    </div>
+    <div class="panel apv" id="apvBar"></div>
+    <div class="terms" id="termList"></div>
+    <details class="panel" style="margin-top:24px">
+      <summary><strong>Back up or move your terms</strong></summary>
+      <p class="small">Your terms are saved in this browser only. Copy a backup to keep them safe or move them to another device, then paste it here on the other device.</p>
+      <div class="row"><button id="copyBk" class="ghost" type="button">Copy backup</button><button id="loadBk" class="ghost" type="button">Load pasted backup</button><button id="resetAll" class="ghost" type="button">Clear everything</button></div>
+      <textarea id="bk" style="min-height:120px;margin-top:10px" placeholder="Paste a backup here"></textarea>
+    </details>
+  </section>
+
+  <section id="v-add" class="view">
+    <form id="addForm" class="panel">
+      <h2>Add material for an upcoming class</h2>
+      <p class="small">Paste a syllabus, slide text, reading or lecture notes. Key terms are found on this device; nothing is sent anywhere.</p>
+      <div class="form">
+        <div><label for="mTitle">Class or topic</label><input id="mTitle" required placeholder="e.g. Biology 1010, Unit 5: Photosynthesis"></div>
+        <div><label for="mDate">Class date</label><input id="mDate" type="date"></div>
+      </div>
+      <div style="margin-top:14px"><label for="mText">Material</label><textarea id="mText" required></textarea></div>
+      <div class="row" style="margin-top:12px">
+        <button type="submit">Find key terms</button>
+        <label class="btn ghost" for="mFile" style="margin:0">Open a .txt or .md file</label>
+        <input id="mFile" type="file" accept=".txt,.md,.text,text/plain" hidden>
+      </div>
+    </form>
+    <div id="candBox"></div>
+  </section>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script>
+{
+const KEY='aslTermPrep.v1';
+const ST={new:['Not checked yet','s-new'],sign:['Has an ASL sign','s-sign'],spell:['Fingerspelled','s-spell'],class:['Class sign agreed','s-class']};
+const STOP=new Set(("a about above after again against all also although always am among an and another any are around as at away back be because been before being below between both but by can cannot could did do does doing done down during each either else enough even ever every few first for from further get gets getting give given go goes going got had has have having he her here hers herself him himself his how however i if in into is it its itself just know known last least less let like likely made make makes making many may me might more most much must my myself near need needs never new next no nor not now of off often on once one only onto or other others our ours out over own part per perhaps place put quite rather really same see seen several shall she should show shown since so some something such take taken than that the their theirs them themselves then there these they thing things this those though through thus to together too toward under until up upon us use used uses using very via was way ways we well were what when where whether which while who whom whose why will with within without would yet you your yours also chapter section unit week class lecture slide slides page pages reading readings student students course figure example examples important called example including include includes different number numbers called called form forms type types point points first second third called called called today homework quiz exam exams due assignment assignments notes note review discuss discussed describe explain process main key term terms called result results level levels each produce produces produced large small high low called inside available usable finally final compare read rely happens runs splits releases release cells cell begin begins end ends one two three four five six seven eight nine ten monday tuesday wednesday thursday friday saturday sunday january february march april june july august september october november december").split(' '));
+const VERBS=new Set('analyze evaluate identify calculate solve examine discuss demonstrate illustrate derive convert compute estimate predict observe classify interpret summarize review store call accept add affect allow appear apply ask become begin believe bring build buy call carry cause change check choose come compare consider contain continue cover create cut decide define depend describe determine develop die do draw drive eat enable enter explain fall feel find finish follow form get give go grow happen hear help hold include increase indicate involve join keep kill know lead learn leave let lie like live look lose love make mean measure meet move need note occur offer open pay perform pick place plan play prefer prepare present prevent produce protect provide pull push put raise reach read receive reduce refer release remain remember remove repeat replace report represent require respond rest result return reveal rise run say see seem sell send serve set show sit speak spend split stand start stay stop study suggest support take talk teach tell tend think travel try turn understand use vary wait walk want watch win work write yield'.split(' '));
+const verbish=w=>{w=w.toLowerCase();if(!/(s|ed|ing)$/.test(w))return false;return [w.replace(/ies$/,'y'),w.replace(/es$/,''),w.replace(/s$/,''),w.replace(/ed$/,''),w.replace(/d$/,''),w.replace(/ing$/,''),w.replace(/ing$/,'e')].some(x=>x!==w&&VERBS.has(x))};
+const SUFFIX=/(osis|ase|ology|ism|ide|ine|ate|tion|sis|ics|ity|ium|cyte|plasm|gen|phyll|lysis)$/i;
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const addDays=n=>{const d=new Date();d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const fmtDate=s=>{if(!s)return 'No date';const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,10);
+const $=id=>document.getElementById(id);
+const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2000)};
+
+const SAMPLE_TEXT=`Unit 4: Cellular Respiration. Cellular respiration is how cells turn glucose into usable energy in the form of ATP. The process has three stages. Glycolysis happens in the cytoplasm and splits one glucose molecule into two pyruvate molecules. Next, the citric acid cycle (also called the Krebs cycle) runs inside the mitochondria and releases carbon dioxide. Finally, the electron transport chain in the inner mitochondrial membrane uses oxygen as the final electron acceptor and produces most of the ATP. When oxygen is not available, cells rely on fermentation. In muscle cells, fermentation produces lactic acid. Read pages 112 to 130 and compare aerobic respiration with anaerobic respiration before Thursday. Key enzymes include ATP synthase and pyruvate dehydrogenase.`;
+
+let S;
+function load(){try{const r=localStorage.getItem(KEY);if(r){S=JSON.parse(r);return}}catch(e){}
+  const mid=uid();S={sample:true,materials:[{id:mid,title:'Biology 1010, Unit 4: Cellular respiration',date:addDays(2),text:SAMPLE_TEXT}],terms:[],deck:'next'};
+  const picks=['cellular respiration','ATP','glycolysis','cytoplasm','pyruvate','citric acid cycle','Krebs cycle','mitochondria','electron transport chain','fermentation','lactic acid','aerobic respiration','anaerobic respiration','ATP synthase','pyruvate dehydrogenase'];
+  S.terms=picks.map((p,i)=>({id:uid(),term:p,mat:mid,ctx:contextFor(SAMPLE_TEXT,p),status:p==='ATP'?'spell':'new',video:'',notes:p==='ATP'?'Spelled A-T-P.':'',def:'',box:i<4?3:i<7?2:1}));}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+
+function sentences(t){return t.replace(/\s+/g,' ').split(/(?<=[.!?])\s+/)}
+function contextFor(text,term){const re=new RegExp('\\b'+term.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b','i');const hits=sentences(text).filter(x=>re.test(x));const s=hits.find(x=>x.split(' ').length>=8)||hits[0]||'';return s.length>240?s.slice(0,237)+'...':s}
+function extract(text,existing){
+  const occ=new Map(),score=new Map(),disp=new Map(),gram=new Set();
+  const lower=new Set();
+  const bump=(k,d,w,g)=>{occ.set(k,(occ.get(k)||0)+1);score.set(k,(score.get(k)||0)+w);if(!disp.has(k))disp.set(k,d);if(d===d.toLowerCase())lower.add(k);if(g)gram.add(k)};
+  const rich=w=>w.length>=8||SUFFIX.test(w);
+  const acro=w=>/^[A-Z]{2,6}s?$/.test(w)&&w!=='I';
+  for(const s of sentences(text)){
+    const toks=s.match(/[A-Za-z][A-Za-z'-]*[A-Za-z]|[A-Za-z]/g)||[];
+    const shown=(w,i)=>acro(w)||(i>0&&/^[A-Z]/.test(w))?w:w.toLowerCase();
+    toks.forEach((w,i)=>{const lw=w.toLowerCase();
+      if(acro(w)){if(!new RegExp('\\b'+w+'\\s?-?\\d').test(s))bump(w,w,3);return}
+      if(STOP.has(lw)||lw.length<4||verbish(lw))return;
+      bump(lw,shown(w,i),1+(lw.length>=8?1:0)+(SUFFIX.test(lw)?1.5:0));});
+    for(const n of [2,3])for(let i=0;i+n<=toks.length;i++){
+      const g=toks.slice(i,i+n),last=g[n-1].toLowerCase();
+      if(g.some(w=>STOP.has(w.toLowerCase())||(w.length<3&&!/^[A-Z]$/.test(w))||verbish(w)))continue;
+      if(VERBS.has(last)||g.slice(1,-1).some(w=>VERBS.has(w.toLowerCase()))||/^[A-Z]$/.test(g[n-1])===false&&/^[A-Z]$/.test(g[0]))continue;
+      bump(g.join(' ').toLowerCase(),g.map((w,j)=>shown(w,i+j)).join(' '),2.5+(g.some(w=>rich(w.toLowerCase())||acro(w))?1:0),true);}
+  }
+  const firstVerb=k=>gram.has(k)&&VERBS.has(k.split(' ')[0])&&occ.get(k)<2;
+  let keys=[...score.keys()].filter(k=>!firstVerb(k)&&(gram.has(k)?score.get(k)>=2.5:score.get(k)>=2));
+  const grams=keys.filter(k=>gram.has(k));
+  const inside=(k,g)=>g!==k&&(' '+g+' ').includes(' '+k.toLowerCase()+' ');
+  keys=keys.filter(k=>{
+    const host=grams.filter(g=>inside(k,g));if(!host.length)return true;
+    if(gram.has(k))return !host.some(g=>occ.get(g)>=occ.get(k));
+    return occ.get(k)-host.reduce((a,g)=>a+occ.get(g),0)>=2;});
+  const have=new Set(existing.map(t=>t.toLowerCase()));
+  return keys.sort((a,b)=>score.get(b)-score.get(a)).map(k=>lower.has(k)?k:disp.get(k)).filter(d=>!have.has(d.toLowerCase())).slice(0,40);
+}
+
+const lookups=t=>{const q=encodeURIComponent(t);return `<span class="look small">Look it up: <a href="https://www.google.com/search?q=site%3Aaslcore.org+${q}" target="_blank" rel="noopener">ASLCore</a><a href="https://www.google.com/search?q=%22ASL+Clear%22+${q}" target="_blank" rel="noopener">ASL Clear</a><a href="https://www.signingsavvy.com/search/${q}" target="_blank" rel="noopener">Signing Savvy</a><a href="https://www.youtube.com/results?search_query=ASL+sign+${q}" target="_blank" rel="noopener">YouTube</a></span>`};
+const pill=s=>`<span class="pill ${ST[s][1]}">${ST[s][0]}</span>`;
+const hl=(ctx,term)=>{const e=esc(ctx);const re=new RegExp('\\b('+esc(term).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')\\b','i');return e.replace(re,'<mark>$1</mark>')};
+const matOf=id=>S.materials.find(m=>m.id===id);
+function nextMat(){const t=today();return S.materials.filter(m=>m.date&&m.date>=t).sort((a,b)=>a.date.localeCompare(b.date))[0]}
+function deckTerms(){if(S.deck==='all')return S.terms;const m=S.deck==='next'?nextMat():matOf(S.deck);return m?S.terms.filter(x=>x.mat===m.id):S.terms}
+
+let cur=null,shown=false;
+function pick(){const d=deckTerms();if(!d.length){cur=null;return}const min=Math.min(...d.map(t=>t.box));const pool=d.filter(t=>t.box===min&&t.id!==cur?.id);const p=pool.length?pool:d.filter(t=>t.box===min);cur=p[Math.floor(Math.random()*p.length)];shown=false}
+
+const SPELLABLE=t=>[...t.toUpperCase()].filter(c=>c>='A'&&c<='Z');
+const WORDSTART=t=>{const out=new Set();let i=0,prevGap=false;for(const c of t.toUpperCase()){if(c>='A'&&c<='Z'){if(prevGap&&i>0)out.add(i);i++;prevGap=false}else prevGap=true}return out};
+// Recommended starting sign: matched offline against signs.json, a bundled index of free sign
+// dictionaries (links only). ASLCore academic signs first, then ASL-LEX everyday signs.
+let SIGNS=null,SIGNSP=null;
+function loadSigns(){if(!SIGNSP)SIGNSP=fetch('signs.json').then(r=>{if(!r.ok)throw new Error('http '+r.status);return r.json()}).then(j=>{const m=new Map();j.e.forEach(e=>{if(!m.has(e[0]))m.set(e[0],[]);m.get(e[0]).push(e)});SIGNS={src:j.sources,m};return SIGNS});return SIGNSP}
+function normKey(t){return t.toLowerCase().replace(/[’']/g,"'").replace(/[^a-z0-9' -]+/g,' ').replace(/\s+/g,' ').trim()}
+function variants(k){const v=[k];const w=k.split(' '),last=w[w.length-1],stem=w.slice(0,-1);
+  const add=x=>{const y=[...stem,x].join(' ');if(!v.includes(y))v.push(y)};
+  if(/ies$/.test(last))add(last.replace(/ies$/,'y'));if(/(s|x|z|ch|sh)es$/.test(last))add(last.replace(/es$/,''));if(/[^s]s$/.test(last))add(last.slice(0,-1));
+  return v}
+function findSign(term){
+  if(!SIGNS)return null;let lex=null;
+  for(const k of variants(normKey(term))){const es=SIGNS.m.get(k);if(!es)continue;
+    const c=es.find(e=>e[1]==='c');if(c)return {src:'c',url:c[3],name:c[4],subj:c[2]};
+    if(!lex&&!k.includes(' '))lex=es.find(e=>e[1]==='l')}
+  return lex?{src:'l',url:lex[3],name:lex[4].replace(/_/g,' '),subj:''}:null}
+const SUBJ={biology:'Biology',physics:'Physics',computerscience:'Computer science',engineering:'Engineering',organicchemistry:'Organic chemistry',sustainability:'Sustainability',philosophy:'Philosophy',literature:'Literature',art:'Art',architecture:'Architecture'};
+function applyRec(t){
+  if(t.rec||!SIGNS)return false;const r=findSign(t.term);
+  t.rec=r?{...r,at:new Date().toISOString().slice(0,10)}:{src:'',at:new Date().toISOString().slice(0,10)};
+  if(t.status==='new'){
+    if(r){t.status='sign';if(!t.video)t.video=r.url;if(!t.notes)t.notes=r.src==='c'?`Recommended starting sign from ASLCore${r.subj&&SUBJ[r.subj]?' ('+SUBJ[r.subj]+')':''}.`:'Everyday ASL sign from ASL-LEX. Check it fits the meaning used in class.'}
+    else{t.status='spell';if(!t.notes)t.notes='No dictionary sign found. Fingerspell it until the class agrees on a sign.'}
+  }
+  return true}
+function applyRecs(){return loadSigns().then(()=>{let n=0;S.terms.forEach(t=>{if(applyRec(t))n++});if(n)save();return n}).catch(()=>0)}
+function recHTML(t){const r=t.rec;if(!r)return '';
+  if(!r.src)return `<div class="rec small"><strong>Recommended start:</strong> fingerspell. No sign found in ASLCore or ASL-LEX.</div>`;
+  const where=r.src==='c'?`ASLCore${r.subj&&SUBJ[r.subj]?', '+SUBJ[r.subj]:''}`:'ASL-LEX everyday sign';
+  return `<div class="rec small"><strong>Recommended start:</strong> “${esc(r.name)}” from ${esc(where)}. <a href="${esc(r.url)}" target="_blank" rel="noopener">Watch it<span class="sr"> (opens ${r.src==='c'?'ASLCore':'Vimeo'})</span></a>${r.src==='l'?' <span class="hint">Everyday sign: check it fits this meaning.</span>':''}</div>`}
+// Class sign changes: anyone suggests; the interpreter or instructor approves (PIN on this device).
+let APV=false,sugOpen=null;
+async function sha(x){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('aslTermPrep:'+x));return [...new Uint8Array(b)].map(v=>v.toString(16).padStart(2,'0')).join('')}
+const okUrl=u=>/^https:\/\/\S+$/i.test(u||'');
+function apvBarHTML(){
+  if(APV)return `<div class="row" style="justify-content:space-between"><span><strong>Interpreter or instructor mode.</strong> You can approve or decline suggested signs below.</span><button class="ghost" id="apvOff" type="button">Leave this mode</button></div>`;
+  const pend=S.terms.reduce((n,t)=>n+(t.sugs||[]).filter(x=>x.state==='pending').length,0);
+  return `<form id="apvForm" class="row" autocomplete="off"><span style="flex:1 1 16em">${pend?`<strong>${pend} suggested sign${pend>1?'s':''} waiting for approval.</strong> `:''}Interpreter or instructor: ${S.pinHash?'enter your PIN to approve sign changes.':'set a PIN (4 or more digits) to approve sign changes on this device.'}</span>
+    <label for="apvPin" class="sr">${S.pinHash?'PIN':'New PIN'}</label><input id="apvPin" type="password" inputmode="numeric" pattern="[0-9]{4,}" placeholder="${S.pinHash?'PIN':'New PIN'}" style="width:9em" required><button type="submit">${S.pinHash?'Sign in':'Set PIN'}</button><span class="small" id="apvMsg" role="status"></span></form>`}
+function classHTML(t){
+  const sugs=(t.sugs||[]),pend=sugs.filter(x=>x.state==='pending'),hist=t.hist||[];
+  let h='';
+  if(t.classSign)h+=`<div class="rec cls small"><strong>Class sign:</strong> ${esc(t.classSign.desc)}${okUrl(t.classSign.link)?` <a href="${esc(t.classSign.link)}" target="_blank" rel="noopener">Watch it</a>`:''} <span class="hint">Approved ${esc(t.classSign.at)}${t.classSign.by?', suggested by '+esc(t.classSign.by):''}.</span></div>`;
+  pend.forEach(x=>{h+=`<div class="sug small" data-sid="${esc(x.id)}"><strong>Suggested${x.by?' by '+esc(x.by):''}:</strong> ${esc(x.desc)}${okUrl(x.link)?` <a href="${esc(x.link)}" target="_blank" rel="noopener">Watch it</a>`:''}
+    ${APV?`<div class="row" style="margin-top:6px"><button type="button" data-apv="${esc(x.id)}">Approve as class sign</button><button type="button" class="ghost" data-dec="${esc(x.id)}">Decline</button></div>`:`<div class="hint">Waiting for the interpreter or instructor to approve.</div>`}</div>`});
+  if(sugOpen===t.id)h+=`<form class="sugf" data-tid="${esc(t.id)}" autocomplete="off"><div class="f">
+      <div><label for="sd-${esc(t.id)}">How the suggested sign is made</label><input id="sd-${esc(t.id)}" name="desc" required maxlength="300" placeholder="For example: C handshape circles near the chest"></div>
+      <div><label for="sl-${esc(t.id)}">Video link (optional)</label><input id="sl-${esc(t.id)}" name="link" type="url" placeholder="https://"></div>
+      <div><label for="sb-${esc(t.id)}">Your name (optional)</label><input id="sb-${esc(t.id)}" name="by" maxlength="60"></div></div>
+      <div class="row"><button type="submit">Send suggestion</button><button type="button" class="ghost" data-sugx>Cancel</button></div></form>`;
+  else h+=`<div><button type="button" class="ghost" data-sug>Suggest a different sign</button></div>`;
+  if(hist.length)h+=`<details class="small"><summary>Sign history (${hist.length})</summary><ul>${hist.map(x=>`<li>${esc(x.at)}: ${esc(x.what)}</li>`).join('')}</ul></details>`;
+  return `<div class="clsbox">${h}</div>`}
+let NO3D=false;
+const FIG=()=>NO3D?'2d':(S.figure==='2d'?'2d':'3d');
+const AV={canvas:null,api:null,p:null};
+function loadAvatar(){
+  if(!AV.p){
+    const t=document.createElement('canvas');
+    if(!(t.getContext('webgl2')||t.getContext('webgl')))AV.p=Promise.reject(new Error('no webgl'));
+    else{AV.canvas=document.createElement('canvas');AV.canvas.id='sgCv';
+      AV.p=import('./avatar.js').then(m=>{const host=$('sg3d');if(host&&!AV.canvas.isConnected)host.prepend(AV.canvas);return m.createAvatar(AV.canvas,'michelle.gltf.json')}).then(a=>{AV.api=a;window.__av=a;return a})}
+    AV.p.catch(()=>{});
+  }
+  return AV.p;
+}
+function stopAll(){cancelAnimationFrame(SG.raf);SG.playing=false;if(AV.api)AV.api.stop();cancelAnimationFrame(IM.raf);IM.playing=false}
+function signerHTML(t){
+  const ls=SPELLABLE(t.term);if(!ls.length)return '';
+  const head=t.status==='spell'?'Fingerspelled':t.status==='new'?'If there is no sign, it is fingerspelled like this':'Fingerspelled version';
+  return `<div class="signer" id="signer"><div class="small">${head}</div>
+    ${FIG()==='3d'?`<div class="stage3d" id="sg3d" role="img" aria-label="3D character fingerspelling ${esc(ls.join('-'))}, with a close-up of the hand"><div class="ld" id="sgLd">Loading the 3D character…</div><div class="tag" id="sgTag" aria-hidden="true"></div></div>`:`<div class="stage"><canvas id="sgFig" role="img" aria-label="Figure fingerspelling ${esc(ls.join('-'))}"></canvas><canvas id="sgHand" role="img" aria-label="Close-up of the signing hand"></canvas></div>`}
+    <div class="spell" id="sgLetters" aria-label="${esc(t.term)} spelled out">${(ws=>ls.map((l,i)=>`<span data-i="${i}"${ws.has(i)?' class="gap"':''}>${l}</span>`).join(''))(WORDSTART(t.term))}</div>
+    <div class="sgctl"><button id="sgPlay" class="ghost" type="button">Replay</button><label for="sgSpeed" class="small" style="margin:0">Speed</label><select id="sgSpeed"><option value="0.5">Slow</option><option value="0.8">Medium</option><option value="1.2">Fast</option></select><span class="seg" role="group" aria-label="Signing figure"><button type="button" class="ghost" id="fig3d" aria-pressed="${FIG()==='3d'}">3D character</button><button type="button" class="ghost" id="fig2d" aria-pressed="${FIG()==='2d'}">Simple figure</button></span></div>
+    <div class="small" id="sgNote">${FIG()==='3d'?'3D character with hand-built ASL handshapes; the right side shows a close-up of the hand. Switch to the simple figure to see recordings of real signers.':'Fingerspelling built from recordings of real ASL signers, shown as a simple figure.'}${/[0-9]/.test(t.term)?' Numbers in the term are not shown yet.':''}</div></div>`;
+}
+let LET=null,LETP=null,SG={raf:0,tl:null,pos:0,last:0,playing:false};
+window.__sg=SG;window.__sgDraw=()=>drawFrame();
+function loadLetters(){if(!LETP)LETP=fetch('letters.json').then(r=>{if(!r.ok)throw new Error('http '+r.status);return r.json()}).then(j=>{LET=j.letters;return LET});return LETP}
+const lerp=(a,b,k)=>a.map((p,i)=>[p[0]+(b[i][0]-p[0])*k,p[1]+(b[i][1]-p[1])*k]);
+function timeline(word){
+  const ls=SPELLABLE(word),ws=WORDSTART(word),frames=[];let prev=null;
+  ls.forEach((c,i)=>{const L=LET[c],n=L.hand.length,motion=c==='J'||c==='Z';
+    const a=(i===0||motion)?0:Math.floor(n*0.25),b=(i===ls.length-1||motion)?n:Math.ceil(n*0.8);
+    const dx=(i>0&&ls[i-1]===c)?-22:0,seg=[];
+    for(let f=a;f<b;f++)seg.push({body:L.body[f],hand:L.hand[f].map(q=>[q[0]+dx,q[1]]),face:L.face,li:i});
+    if(prev&&ws.has(i))for(let h=0;h<10;h++)frames.push(prev);
+    if(prev){const T=5;for(let t=1;t<=T;t++){let k=t/(T+1);k=k*k*(3-2*k);frames.push({body:lerp(prev.body,seg[0].body,k),hand:lerp(prev.hand,seg[0].hand,k),face:seg[0].face,li:k<0.5?i-1:i})}}
+    frames.push(...seg);prev=seg[seg.length-1];});
+  for(let h=0;h<15;h++)frames.push(prev);
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9,hs=0;
+  const grow=q=>{if(!q[0]&&!q[1])return;x0=Math.min(x0,q[0]);y0=Math.min(y0,q[1]);x1=Math.max(x1,q[0]);y1=Math.max(y1,q[1])};
+  frames.forEach(f=>{f.body.forEach(grow);f.hand.forEach(grow);f.face.oval.forEach(grow);
+    const xs=f.hand.map(q=>q[0]),ys=f.hand.map(q=>q[1]);hs=Math.max(hs,Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys))});
+  return {frames,ls,fps:LET[ls[0]].fps,box:[x0,y0,x1,y1],hs};
+}
+let probe=null;function cssv(n){if(!probe){probe=document.createElement('i');probe.style.display='none';document.body.appendChild(probe)}probe.style.color='var('+n+')';return getComputedStyle(probe).color||'#888'}
+function fit(cv){const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;if(cv.width!==Math.round(r.width*d)||cv.height!==Math.round(r.height*d)){cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d)}const c=cv.getContext('2d');c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,r.width,r.height);return [c,r.width,r.height]}
+function path(c,pts,M,close){c.beginPath();pts.forEach((q,i)=>{const[x,y]=M(q);i?c.lineTo(x,y):c.moveTo(x,y)});if(close)c.closePath()}
+const BONES=[[1,2,3,4],[5,6,7,8],[9,10,11,12],[13,14,15,16],[17,18,19,20]];
+function drawHand(c,h,M,u,col){
+  c.lineJoin=c.lineCap='round';
+  path(c,[h[0],h[1],h[2],h[5],h[9],h[13],h[17]],M,true);c.fillStyle=col.hand2;c.fill();c.lineWidth=u*0.3;c.strokeStyle=col.hand;c.stroke();
+  BONES.forEach((b,bi)=>{path(c,b.map(i=>h[i]),M);c.lineWidth=u*(bi===0?0.85:0.72);c.strokeStyle=col.hand;c.stroke();path(c,b.map(i=>h[i]),M);c.lineWidth=u*(bi===0?0.45:0.36);c.strokeStyle=col.hand2;c.stroke()});
+}
+function drawFrame(){
+  const fig=$('sgFig'),hc=$('sgHand');if(!fig||!SG.tl)return;
+  const tl=SG.tl,f=tl.frames[Math.min(tl.frames.length-1,Math.floor(SG.pos))];
+  const col={ink:cssv('--ink'),body:cssv('--co'),body2:cssv('--co2'),hand:cssv('--cor'),hand2:cssv('--cor2'),mute:cssv('--mute')};
+  let [c,W,H]=fit(fig);const [x0,y0,x1,y1]=tl.box,pad=14,sc=Math.min((W-2*pad)/(x1-x0),(H-2*pad)/(y1-y0));
+  const ox=(W-(x1-x0)*sc)/2-x0*sc,oy=(H-(y1-y0)*sc)/2-y0*sc,M=q=>[q[0]*sc+ox,q[1]*sc+oy];
+  const B=f.body,sw=Math.hypot(B[0][0]-B[1][0],B[0][1]-B[1][1]),u=sw*0.16;
+  c.lineJoin=c.lineCap='round';
+  path(c,[B[0],B[1],B[7],B[6]],M,true);c.fillStyle=col.body2;c.fill();c.lineWidth=2;c.strokeStyle=col.body;c.stroke();
+  const chin=f.face.oval[18],neck=[(B[0][0]+B[1][0])/2,(B[0][1]+B[1][1])/2];
+  path(c,[neck,chin],M);c.lineWidth=u*sc*1.3;c.strokeStyle=col.body2;c.stroke();
+  const le=B[2],lw=[le[0]-sw*0.08,le[1]+sw*0.55];
+  path(c,[B[0],le,lw],M);c.lineWidth=u*sc;c.strokeStyle=col.body;c.stroke();
+  path(c,f.face.oval,M,true);c.fillStyle=col.body2;c.fill();c.lineWidth=2;c.strokeStyle=col.body;c.stroke();
+  ['eyeL','eyeR','lips'].forEach(k=>{path(c,f.face[k],M,true);c.lineWidth=1.5;c.strokeStyle=col.ink;c.stroke()});
+  ['browL','browR'].forEach(k=>{path(c,f.face[k],M);c.lineWidth=2;c.strokeStyle=col.ink;c.stroke()});
+  path(c,[B[1],B[3],f.hand[0]],M);c.lineWidth=u*sc;c.strokeStyle=col.body;c.stroke();
+  drawHand(c,f.hand,M,sc*sw*0.09,col);
+  [c,W,H]=fit(hc);
+  const xs=f.hand.map(q=>q[0]),ys=f.hand.map(q=>q[1]),cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2;
+  const s2=Math.min(W,H-28)/(tl.hs*1.25),M2=q=>[(q[0]-cx)*s2+W/2,(q[1]-cy)*s2+(H-28)/2];
+  drawHand(c,f.hand,M2,s2*sw*0.09,col);
+  c.fillStyle=col.ink;c.font='700 22px "Atkinson Hyperlegible",system-ui,sans-serif';c.textAlign='center';c.fillText(tl.ls[f.li],W/2,H-8);
+  document.querySelectorAll('#sgLetters span').forEach(e=>e.classList.toggle('on',+e.dataset.i===f.li));
+}
+function tick(ts){
+  if(!SG.playing)return;const dt=SG.last?Math.min(0.1,(ts-SG.last)/1000):0;SG.last=ts;
+  SG.pos+=dt*SG.tl.fps*(S.speed||0.8);
+  if(SG.pos>=SG.tl.frames.length-1){SG.pos=SG.tl.frames.length-1;SG.playing=false;SG.done=true}
+  drawFrame();if(SG.playing)SG.raf=requestAnimationFrame(tick);
+}
+function play3d(){
+  const host=$('sg3d');if(!host)return;
+  if(AV.canvas&&AV.canvas.parentNode!==host)host.prepend(AV.canvas);
+  const term=cur.term;SG.done3d=false;
+  loadAvatar().then(a=>{
+    const h=$('sg3d');if(!h||!cur||cur.term!==term)return;
+    if(AV.canvas.parentNode!==h)h.prepend(AV.canvas);
+    const ld=$('sgLd');if(ld)ld.remove();
+    a.render();
+    if(!AV.checked){AV.checked=true;try{const t=document.createElement('canvas');t.width=48;t.height=24;const x=t.getContext('2d');x.drawImage(AV.canvas,0,0,48,24);const px=x.getImageData(0,0,48,24).data;let n=0;for(let i=3;i<px.length;i+=4)if(px[i]>0)n++;if(n<20)throw new Error('blank')}catch(e){AV.api.stop();throw e}}
+    const ls=SPELLABLE(term);
+    a.spell(term,S.speed||0.8,li=>{document.querySelectorAll('#sgLetters span').forEach(e=>e.classList.toggle('on',+e.dataset.i===li));const tg=$('sgTag');if(tg)tg.textContent=li>=0?ls[li]:''},()=>{SG.done3d=true},{holdLast:true});
+  }).catch(()=>{IMG3D=true;if(!$('signer'))return;playImg3d()});
+}
+// Pre-rendered 3D: the same character drawn ahead of time, one image per handshape, for devices
+// or viewers where live 3D (WebGL) is not available. Letters cross-fade into each other.
+let IMG3D=false;const SPR=new Map(),IM={raf:0,seq:null,t:0,i:1,last:0,playing:false,done:false};window.__im3d=IM;
+function sprite(n){if(!SPR.has(n))SPR.set(n,new Promise((ok,no)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=()=>no(new Error('sprite '+n));im.src='sprites/'+n+'.webp'}));return SPR.get(n)}
+function imgPlan(term){
+  const ls=SPELLABLE(term),ws=WORDSTART(term),ks=[];
+  ls.forEach((c,i)=>{
+    if(ws.has(i)&&ks.length)ks[ks.length-1].hold+=0.35;
+    if(c==='J')ks.push({n:'J',move:0.22,hold:0.08,li:i},{n:'J-J1',move:0.18,hold:0,li:i},{n:'J-J2',move:0.18,hold:0.25,li:i});
+    else if(c==='Z')['Z1','Z2','Z3','Z4'].forEach((v,j)=>ks.push({n:'Z-'+v,move:j?0.16:0.22,hold:j===3?0.25:0.02,li:i}));
+    else ks.push({n:(i>0&&ls[i-1]===c)?c+'-R2':c,move:0.22,hold:0.32,li:i});
+  });
+  return [{n:'idle',move:0,hold:0.15,li:-1},...ks];
+}
+function imgDraw(){
+  const cv=$('sgImg');if(!cv||!IM.seq)return;
+  const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;
+  if(cv.width!==Math.round(r.width*d)||cv.height!==Math.round(r.height*d)){cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d)}
+  const c=cv.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,cv.width,cv.height);
+  const cur=IM.seq[IM.i]||IM.seq[IM.seq.length-1],prev=IM.seq[Math.max(0,IM.i-1)];
+  let k=cur.move?Math.min(1,IM.t/cur.move):1;k=k*k*(3-2*k);
+  // crop the empty margins: body part [150..540] and hand close-up [584..960] of the 960x480 render
+  const put=(im,a)=>{const B=[150,390],Hh=[584,376],g=10,tw=B[1]+Hh[1]+g,sc=Math.min(cv.width/tw,cv.height/480),x0=(cv.width-tw*sc)/2,y0=(cv.height-480*sc)/2;c.globalAlpha=a;
+    c.drawImage(im,B[0],0,B[1],480,x0,y0,B[1]*sc,480*sc);c.drawImage(im,Hh[0],0,Hh[1],480,x0+(B[1]+g)*sc,y0,Hh[1]*sc,480*sc)};
+  if(k<1)put(prev.im,1);put(cur.im,k);c.globalAlpha=1;
+  const li=k>0.5?cur.li:prev.li;
+  document.querySelectorAll('#sgLetters span').forEach(e=>e.classList.toggle('on',+e.dataset.i===li));
+  const tg=$('sgTag');if(tg)tg.textContent=li>=0?IM.ls[li]:'';
+}
+function imgTick(ts){
+  if(!IM.playing)return;
+  const dt=IM.last?Math.min(0.1,(ts-IM.last)/1000)*(S.speed||0.8):0;IM.last=ts;IM.t+=dt;
+  while(IM.i<IM.seq.length&&IM.t>=IM.seq[IM.i].move+IM.seq[IM.i].hold){IM.t-=IM.seq[IM.i].move+IM.seq[IM.i].hold;IM.i++}
+  if(IM.i>=IM.seq.length){IM.i=IM.seq.length-1;IM.t=IM.seq[IM.i].move;imgDraw();IM.playing=false;IM.done=true;SG.done3d=true;return}
+  imgDraw();IM.raf=requestAnimationFrame(imgTick);
+}
+function playImg3d(){
+  const host=$('sg3d');if(!host)return;
+  const term=cur.term;SG.done3d=false;IM.playing=false;cancelAnimationFrame(IM.raf);
+  if(AV.canvas&&AV.canvas.parentNode)AV.canvas.remove();
+  if(!$('sgImg')){const cv=document.createElement('canvas');cv.id='sgImg';host.prepend(cv)}
+  const seq=imgPlan(term);
+  Promise.all(seq.map(x=>sprite(x.n))).then(ims=>{
+    if(!$('sgImg')||!cur||cur.term!==term)return;
+    seq.forEach((x,j)=>x.im=ims[j]);
+    const ld=$('sgLd');if(ld)ld.remove();
+    Object.assign(IM,{seq,ls:SPELLABLE(term),t:0,i:1,last:0,playing:true,done:false});
+    imgDraw();IM.raf=requestAnimationFrame(imgTick);
+  }).catch(()=>{NO3D=true;if(!$('signer'))return;renderStudy();const n=$('sgNote');if(n)n.textContent='The 3D character could not load on this device, so the simple figure is shown. It is built from recordings of real ASL signers.';const b=$('fig3d');if(b)b.disabled=true;playSigner()});
+}
+function playSigner(){
+  stopAll();SG.done=false;
+  if(!$('signer')||!cur)return;
+  if(FIG()==='3d'){if(IMG3D)playImg3d();else play3d();return}
+  loadLetters().then(()=>{if(!$('signer'))return;SG.tl=timeline(cur.term);SG.pos=0;SG.last=0;SG.playing=true;drawFrame();SG.raf=requestAnimationFrame(tick)})
+  .catch(()=>{const n=$('sgNote');if(n)n.textContent='The signing figure could not load. The letters above show the spelling.';document.querySelectorAll('.stage').forEach(e=>e.remove())});
+}
+const ro=new ResizeObserver(()=>{if(SG.tl&&$('signer'))drawFrame();if(IM.seq&&$('sgImg'))imgDraw()});ro.observe(document.body);
+function renderStudy(){stopAll();
+  cancelAnimationFrame(SG.raf);SG.playing=false;
+  const nm=nextMat();
+  $('deckSel').innerHTML=`<option value="next">${nm?'Next class: '+esc(nm.title):'Next class (none scheduled, showing all)'}</option>`+S.materials.map(m=>`<option value="${esc(m.id)}">${esc(m.title)} (${esc(fmtDate(m.date))})</option>`).join('')+`<option value="all">All terms</option>`;
+  $('deckSel').value=S.deck;if($('deckSel').value!==S.deck){S.deck='next';$('deckSel').value='next'}
+  if(!cur||!deckTerms().includes(cur))pick();
+  const c=$('card');
+  if(!cur){c.innerHTML=`<div class="empty">No terms here yet. <a href="#add">Add class material</a> to find some.</div>`}
+  else{const m=matOf(cur.mat);
+    c.innerHTML=`<div class="meta"><span>${esc(m?m.title:'')}</span><span>Level ${cur.box} of 5</span></div>
+    <div class="term">${esc(cur.term)}</div>
+    ${cur.ctx?`<div class="ctx">${hl(cur.ctx,cur.term)}</div>`:''}
+    ${shown?`<div class="reveal">
+      <div class="row">${pill(cur.status)}</div>
+      ${signerHTML(cur)}
+      ${cur.classSign?`<div class="rec cls small"><strong>Class sign:</strong> ${esc(cur.classSign.desc)}${okUrl(cur.classSign.link)?` <a href="${esc(cur.classSign.link)}" target="_blank" rel="noopener">Watch it</a>`:''}</div>`:recHTML(cur)}
+      ${cur.notes?`<div><strong>How it's signed:</strong> ${esc(cur.notes)}</div>`:''}
+      ${cur.def?`<div><strong>Meaning:</strong> ${esc(cur.def)}</div>`:''}
+      ${cur.video?`<div><a class="btn ghost" href="${esc(cur.video)}" target="_blank" rel="noopener">Watch the sign</a></div>`:''}
+      ${cur.status==='new'?`<div class="small">Not looked up yet. ${lookups(cur.term)}</div>`:''}
+    </div>`:''}
+    <div class="row push">${shown?`<button class="warm" id="again" type="button">Again</button><button id="got" type="button">I know this</button>`:`<button id="show" type="button">Show the sign</button><button class="ghost" id="skip" type="button">Skip</button>`}</div>`;}
+  const d=deckTerms(),ready=d.filter(t=>t.box>=3).length,pct=d.length?Math.round(ready/d.length*100):0;
+  const counts=Object.keys(ST).map(k=>[k,d.filter(t=>t.status===k).length]).filter(x=>x[1]);
+  if(!S.terms.length){$('side').innerHTML=`<div class="panel"><h2>Get started</h2><p class="small" style="margin:6px 0 12px">Paste a syllabus, slides or notes for an upcoming class. The key terms are pulled out for you to look up and study.</p><a class="btn" href="#add">Add class material</a></div>`;return}
+  $('side').innerHTML=`<div class="panel"><h2>${nm?'Next class: '+esc(fmtDate(nm.date)):'No upcoming class date'}</h2>
+    <div class="small">${nm?esc(nm.title):'Add a class date to material to plan ahead.'}</div>
+    <div style="margin-top:12px"><span class="big">${ready}</span> <span class="small">of ${d.length} terms ready in this set</span></div>
+    <div class="bar"><i style="width:${pct}%"></i></div><div class="small">A term is ready after you mark it known 2 times in a row.</div></div>
+    <div class="panel"><h2>Sign status</h2><ul class="list">${counts.map(([k,n])=>`<li>${pill(k)}<strong>${n}</strong></li>`).join('')}</ul>
+    ${d.some(t=>t.status==='new')?`<p class="small" style="margin:10px 0 0">Check the "not checked" terms on the <a href="#terms">Terms</a> tab, or ask your interpreter which sign they will use.</p>`:''}</div>
+    ${S.sample?`<p class="small">The biology unit shown is sample material so you can try the tool. Clear it under Terms, Back up.</p>`:''}`;
+}
+function grade(ok){cancelAnimationFrame(SG.raf);SG.playing=false;cur.box=ok?Math.min(5,cur.box+1):1;save();pick();renderStudy()}
+$('card').addEventListener('change',e=>{if(e.target.id==='sgSpeed'){S.speed=+e.target.value;save()}});
+$('card').addEventListener('click',e=>{const id=e.target.id;if(id==='sgPlay'){playSigner();return}if(id==='fig3d'||id==='fig2d'){const v=id==='fig3d'?'3d':'2d';if(FIG()!==v){S.figure=v;save();renderStudy();const sp=$('sgSpeed');if(sp)sp.value=String(S.speed||0.8);playSigner();const b=$(id);if(b)b.focus()}return}if(id==='show'){shown=true;renderStudy();const sp=$('sgSpeed');if(sp)sp.value=String(S.speed||0.8);playSigner();const sg=$('signer');if(sg)sg.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}else if(id==='skip'){pick();renderStudy()}else if(id==='got')grade(true);else if(id==='again')grade(false)});
+$('deckSel').addEventListener('change',e=>{S.deck=e.target.value;save();cur=null;renderStudy()});
+
+function renderTerms(){const ab=$('apvBar');if(ab)ab.innerHTML=apvBarHTML();
+  const fm=$('fMat'),fs=$('fSt');const fmv=fm.value||'all',fsv=fs.value||'all';
+  fm.innerHTML=`<option value="all">All classes</option>`+S.materials.map(m=>`<option value="${esc(m.id)}">${esc(m.title)}</option>`).join('');fm.value=S.materials.some(m=>m.id===fmv)?fmv:'all';
+  fs.innerHTML=`<option value="all">Any status</option>`+Object.entries(ST).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');fs.value=fsv;
+  const q=$('q').value.trim().toLowerCase();
+  const list=S.terms.filter(t=>(fm.value==='all'||t.mat===fm.value)&&(fs.value==='all'||t.status===fs.value)&&(!q||t.term.toLowerCase().includes(q)));
+  $('termList').innerHTML=(removed?`<div class="panel row" style="justify-content:space-between"><span>Removed "${esc(removed[1].term)}".</span><button id="undoRm" class="ghost" type="button">Undo</button></div>`:'')+(list.length?list.map(t=>`<article class="t" data-id="${esc(t.id)}">
+    <div class="row" style="justify-content:space-between"><h3>${esc(t.term)}</h3>${pill(t.status)}</div>
+    ${t.ctx?`<div class="small">${hl(t.ctx,t.term)}</div>`:''}
+    ${recHTML(t)}
+    ${classHTML(t)}
+    ${lookups(t.term)}
+    <div class="f">
+      <div><label for="st-${esc(t.id)}">Sign status</label><select id="st-${esc(t.id)}" data-k="status">${Object.entries(ST).map(([k,v])=>`<option value="${k}"${k===t.status?' selected':''}${k==='class'&&!APV&&t.status!=='class'?' disabled':''}>${v[0]}${k==='class'&&!APV&&t.status!=='class'?' (needs approval)':''}</option>`).join('')}</select></div>
+      <div><label for="vd-${esc(t.id)}">Sign video link</label><input id="vd-${esc(t.id)}" data-k="video" type="url" value="${esc(t.video)}" placeholder="https://"></div>
+      <div><label for="nt-${esc(t.id)}">How it's signed</label><input id="nt-${esc(t.id)}" data-k="notes" value="${esc(t.notes)}" placeholder="Handshape, movement, or abbreviation"></div>
+      <div><label for="df-${esc(t.id)}">Meaning</label><input id="df-${esc(t.id)}" data-k="def" value="${esc(t.def)}" placeholder="Short definition"></div>
+    </div>
+    <div class="row"><span class="small">${esc(matOf(t.mat)?.title||'')} · Level ${t.box} of 5</span><button class="ghost" data-del type="button" style="margin-left:auto">Remove</button></div>
+  </article>`).join(''):`<div class="empty">No terms match. <a href="#add">Add class material</a> to find more.</div>`);
+}
+$('termList').addEventListener('change',e=>{const a=e.target.closest('.t'),k=e.target.dataset.k;if(!a||!k)return;const t=S.terms.find(x=>x.id===a.dataset.id);t[k]=e.target.value.trim();save();if(k==='status')renderTerms();toast('Saved')});
+let removed=null;
+const undo=()=>{if(!removed)return;S.terms.splice(removed[0],0,removed[1]);removed=null;save();renderTerms();toast('Restored')};
+$('termList').addEventListener('click',e=>{if(e.target.id==='undoRm'){undo();return}if(!e.target.hasAttribute('data-del'))return;const id=e.target.closest('.t').dataset.id;const i=S.terms.findIndex(x=>x.id===id);removed=[i,S.terms[i]];S.terms.splice(i,1);save();renderTerms();
+  toast('Removed')});
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='z'&&removed&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)&&location.hash==='#terms')undo()});
+['q','fMat','fSt'].forEach(id=>$(id).addEventListener('input',renderTerms));
+$('copyBk').addEventListener('click',async()=>{const j=JSON.stringify(S);$('bk').value=j;try{await navigator.clipboard.writeText(j);toast('Backup copied')}catch(e){$('bk').select();toast('Select and copy the text below')}});
+$('loadBk').addEventListener('click',()=>{try{const d=JSON.parse($('bk').value);if(!Array.isArray(d.terms)||!Array.isArray(d.materials))throw 0;S=d;save();cur=null;renderTerms();toast('Backup loaded');applyRecs().then(n=>{if(n)renderTerms()})}catch(e){toast('That backup could not be read')}});
+let armed=false;$('resetAll').addEventListener('click',e=>{if(!armed){armed=true;e.target.textContent='Press again to clear all';setTimeout(()=>{armed=false;e.target.textContent='Clear everything'},4000);return}S={materials:[],terms:[],deck:'next'};save();cur=null;armed=false;e.target.textContent='Clear everything';renderTerms();toast('Cleared')});
+
+$('mFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;$('mText').value=await f.text();if(!$('mTitle').value)$('mTitle').value=f.name.replace(/\.\w+$/,'')});
+let pending=null;
+$('addForm').addEventListener('submit',e=>{e.preventDefault();const text=$('mText').value.trim();if(!text)return;
+  pending={id:uid(),title:$('mTitle').value.trim()||'Untitled class',date:$('mDate').value,text};
+  const c=extract(text,S.terms.map(t=>t.term));
+  $('candBox').innerHTML=`<div class="panel" style="margin-top:20px"><h2>${c.length} possible terms found</h2><p class="small">Untick anything that isn't new vocabulary, add any that were missed, then save.</p>
+  <div class="cands" id="cands">${c.map((w,i)=>`<label><input type="checkbox" checked value="${esc(w)}" id="cd${i}">${esc(w)}</label>`).join('')}</div>
+  <div class="row"><input id="extra" placeholder="Add more terms, separated by commas" style="flex:1 1 16em"><button id="saveC" type="button">Save terms</button></div></div>`;
+  $('candBox').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+});
+$('candBox').addEventListener('click',e=>{if(e.target.id!=='saveC'||!pending)return;
+  const picks=[...document.querySelectorAll('#cands input:checked')].map(x=>x.value).concat($('extra').value.split(',').map(s=>s.trim()).filter(Boolean));
+  if(S.sample){S={materials:[],terms:[],deck:'next'}}
+  S.materials.push(pending);picks.forEach(p=>S.terms.push({id:uid(),term:p,mat:pending.id,ctx:contextFor(pending.text,p),status:'new',video:'',notes:'',def:'',box:1}));
+  S.deck=pending.id;save();pending=null;$('candBox').innerHTML='';$('addForm').reset();cur=null;
+  applyRecs().then(()=>{const found=S.terms.slice(-picks.length).filter(t=>t.rec&&t.rec.src).length;toast(`${picks.length} terms saved · ${found} with a recommended sign`);location.hash='terms';route()});
+});
+
+$('apvBar').addEventListener('submit',async e=>{e.preventDefault();const pin=$('apvPin').value.trim(),msg=$('apvMsg');
+  if(!/^[0-9]{4,}$/.test(pin)){msg.textContent='Use 4 or more digits.';return}
+  const h=await sha(pin);
+  if(!S.pinHash){S.pinHash=h;save();APV=true;toast('PIN set. Interpreter or instructor mode is on.');renderTerms();return}
+  if(h===S.pinHash){APV=true;renderTerms();toast('Interpreter or instructor mode is on')}else{msg.textContent='That PIN is not right.';$('apvPin').select()}});
+$('apvBar').addEventListener('click',e=>{if(e.target.id==='apvOff'){APV=false;renderTerms();toast('Left interpreter or instructor mode')}});
+$('termList').addEventListener('submit',e=>{const f=e.target.closest('.sugf');if(!f)return;e.preventDefault();
+  const t=S.terms.find(x=>x.id===f.dataset.tid),desc=f.desc.value.trim(),link=f.link.value.trim(),by=f.by.value.trim();
+  if(!desc){f.desc.focus();return}if(link&&!okUrl(link)){f.link.setCustomValidity('Use a link that starts with https://');f.link.reportValidity();f.link.setCustomValidity('');return}
+  t.sugs=t.sugs||[];t.sugs.push({id:uid(),desc,link,by,at:new Date().toISOString().slice(0,10),state:'pending'});
+  t.hist=t.hist||[];t.hist.push({at:new Date().toISOString().slice(0,10),what:`Suggested${by?' by '+by:''}: ${desc}`});
+  sugOpen=null;save();renderTerms();toast('Suggestion sent for approval')});
+$('termList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.closest('.t');if(!a)return;const t=S.terms.find(x=>x.id===a.dataset.id);if(!t)return;
+  if(b.hasAttribute('data-sug')){sugOpen=t.id;renderTerms();const i=$('sd-'+t.id);if(i)i.focus();return}
+  if(b.hasAttribute('data-sugx')){sugOpen=null;renderTerms();return}
+  const ap=b.dataset.apv,dc=b.dataset.dec;if(!(ap||dc)||!APV)return;
+  const x=(t.sugs||[]).find(y=>y.id===(ap||dc));if(!x)return;const today=new Date().toISOString().slice(0,10);t.hist=t.hist||[];
+  if(ap){if(t.classSign)t.hist.push({at:today,what:`Replaced class sign: ${t.classSign.desc}`});
+    else if(t.rec&&t.rec.src)t.hist.push({at:today,what:`Replaced recommended sign: ${t.rec.name} (${t.rec.src==='c'?'ASLCore':'ASL-LEX'})`});
+    t.classSign={desc:x.desc,link:x.link,by:x.by,at:today};t.status='class';t.notes=x.desc;t.video=okUrl(x.link)?x.link:'';
+    (t.sugs||[]).forEach(y=>{if(y.state==='pending'&&y.id!==x.id)y.state='superseded'});x.state='approved';t.hist.push({at:today,what:`Approved as class sign: ${x.desc}`});toast('Class sign approved')}
+  else{x.state='declined';t.hist.push({at:today,what:`Declined: ${x.desc}`});toast('Suggestion declined')}
+  save();renderTerms()});
+function route(){const v=['study','terms','add'].includes(location.hash.slice(1))?location.hash.slice(1):'study';
+  document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
+  document.querySelectorAll('nav a').forEach(a=>a.dataset.v===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  if(v==='study')renderStudy();if(v==='terms')renderTerms();}
+window.addEventListener('hashchange',route);
+load();save();route();
+applyRecs().then(n=>{if(!n)return;const v=location.hash.slice(1);if(v==='terms')renderTerms();else if((v==='study'||!v)&&!shown)renderStudy()});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><script type="importmap">{"imports":{"three":"../lib/three.module.min.js"}}</script>
+<style>html,body{margin:0;background:transparent}canvas{display:block;width:960px;height:480px}</style></head><body><canvas id="c"></canvas>
+<script type="module">
+import {createAvatar} from '../avatar.js';
+try{window.av=await createAvatar(document.getElementById('c'),'../michelle.gltf.json');window.done=true}catch(e){window.err=String(e.stack||e);window.done=true}
+window.snap=(ch,v)=>{window.av.pose(ch,v);return document.getElementById('c').toDataURL('image/webp',0.82)};
+</script></body></html>
